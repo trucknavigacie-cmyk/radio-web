@@ -284,7 +284,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.2 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.3 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.aif,.aiff,.caf,.webm,.mp4">
@@ -303,7 +303,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tmo=(p,ms=7000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let favs=ld('rs-fav',[]),recents=ld('rs-rec',[]),st=null,shown=[],found=[],offset=0,view='home',dspMode=ld('rs-dsp','lvl');
-let dst=null,rec=null,recT0=0,recBytes=0;let a=null,hls=null,ctx=null,an=null,canAn=false,playing=false,token=0,t0=0,nowT='',muted=false,vol=100;
+let dst=null,rec=null,recT0=0,recBytes=0;let a=null,hls=null,ctx=null,an=null,canAn=false,playing=false,token=0,t0=0,nowT='',muted=false,vol=100,pmode='cors';
 const NAV=[['home','Rádiá','M4 9h16v11H4zM8 9l9-5M9 14.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M17 13h1M17 16h1'],['favs','Obľúbené','M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z'],['store','Úložisko','M3 6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'],['rec','Nahrávanie','M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6']];
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)}
 
@@ -393,7 +393,7 @@ $('m3u').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 /* ---------- prehrávanie ---------- */
 const isH=(s,u)=>s.hls||/\.m3u8(\?|$)/i.test(u);
 function kill(){stopRec();dst=null;token++;if(hls){hls.destroy();hls=null}if(a){a.onerror=a.onplaying=a.onwaiting=a.onpause=null;a.pause();a.removeAttribute('src');a.load();a=null}try{an&&an.disconnect()}catch{}an=null;try{BP.disconnect()}catch{}try{LVL.disconnect()}catch{}canAn=false;playing=false;nowT=''}
-function play(s,mode='cors',url,px=0,orig){pendRetry=null;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch{}
+function play(s,mode='cors',url,px=0,orig){pendRetry=null;pmode=mode;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch{}
  if(mode==='cors'&&!url){t0=Date.now();if(!s.local){recents=[s,...recents.filter(r=>r.id!==s.id)].slice(0,20);sv('rs-rec',recents);api('/json/url/'+s.id).catch(()=>{})}}
  kill();const my=token;st=s;url=url||s.url;orig=orig||url;a=new Audio();a.volume=vol/100;a.muted=muted;
  if(mode!=='plain')a.crossOrigin='anonymous';
@@ -459,7 +459,7 @@ const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=
 async function hook(){let src=null;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume().catch(()=>{});if(ctx.state!=='running'){await new Promise(r=>setTimeout(r,400));await ctx.resume().catch(()=>{})}if(ctx.state!=='running'){canAn=false;return}src=ctx.createMediaElementSource(a);BP.init(ctx,src);LVL.init(ctx,src);an=ctx.createAnalyser();an.fftSize=4096;BP.post=LVL.post=an;BP.out.connect(an);LVL.out.connect(an);an.connect(ctx.destination);dst=ctx.createMediaStreamDestination();BP.rec=LVL.rec=dst;BP.out.connect(dst);LVL.out.connect(dst);canAn=true;wireDSP()}catch{try{BP.disconnect()}catch{}try{LVL.disconnect()}catch{}try{src&&src.connect(ctx.destination)}catch{}canAn=false}}
 /* iOS: AudioContext a autoplay vyžadujú user gesture — retry po.NotAllowedError + resume pri každom tapse */
 let pendRetry=null;
-document.addEventListener('pointerdown',()=>{try{ctx&&ctx.resume()}catch{}if(pendRetry){const f=pendRetry;pendRetry=null;f()}},{passive:true});
+document.addEventListener('pointerdown',()=>{try{ctx&&ctx.resume()}catch{}if(pendRetry){const f=pendRetry;pendRetry=null;f()}else if(playing&&pmode!=='plain'&&!an&&a)hook()},{passive:true});
 function toggle(){if(!st)return toast('Najprv vyber stanicu');if(st.local&&a){a.paused?a.play().catch(()=>{}):a.pause();return}if(playing||(a&&!a.paused)){kill();upd()}else play(st)}
 async function icy(url,my){ /* ICY metadáta: názov skladby, ak ich stanica posiela a povoľuje čítanie */
  while(my===token){try{const ac=new AbortController();const r=await tmo(fetch(url,{headers:{'Icy-MetaData':'1'},signal:ac.signal}),8000);const mi=+r.headers.get('icy-metaint');if(!mi){ac.abort();return}
@@ -761,7 +761,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.8.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.8.3',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
