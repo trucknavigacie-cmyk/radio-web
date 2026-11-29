@@ -1,0 +1,12 @@
+{
+  "name": "radio-web",
+  "version": "1.1.1",
+  "private": true,
+  "description": "Internetové rádio — single-page player (GitHub Pages)",
+  "scripts": {
+    "test": "node tests/logic.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  }
+}
