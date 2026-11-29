@@ -82,12 +82,6 @@ nav button.on{color:#fff}nav button.on::before{background:var(--amb);box-shadow:
 #qb{width:88px;min-width:88px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;overflow:hidden;white-space:nowrap}
 #qb b{font-size:16px;font-weight:400;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #qb small{font-size:11px;color:var(--vm);text-shadow:none}
-#vr{width:88px;min-width:88px}
-.knob{flex:none;width:78px;height:78px;border-radius:50%;position:relative;cursor:ns-resize;touch-action:none;background:repeating-conic-gradient(#3b3b3e 0 3deg,#1f1f21 3deg 6deg);box-shadow:0 0 0 3px #101011,0 7px 14px #000a,inset 0 0 0 1px #ffffff25}
-.knob::after{content:"";position:absolute;inset:9px;border-radius:50%;background:conic-gradient(#77777b,#c9c9cd,#77777b,#b4b4b8,#77777b);box-shadow:inset 0 0 0 2px #0006,0 2px 5px #000a}
-.kc{position:absolute;inset:0;z-index:2}
-.kc::before{content:"";position:absolute;top:13px;left:50%;width:4px;height:17px;margin-left:-2px;border-radius:2px;background:#1b1b1d;box-shadow:0 0 0 1px #0004}
-.kn{display:flex;align-items:center;gap:12px}
 /* pamäť staníc */
 .u-mem{flex:none;display:flex;flex-direction:column;gap:8px}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
@@ -247,15 +241,11 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
     </div>
     <div class="row lr"><div class="lcd tm" id="tm" aria-live="off"><div class="t1"><span class="md" id="md">STOP</span><b id="el">0:00</b></div><div class="t2"><span id="el2"></span><i class="pg"><u id="pgb"></u></i></div></div><div class="lcd" id="qb"><b>—</b><small>&nbsp;</small></div></div>
    </div>
-   <div class="grp"><div class="silk">Volume</div>
-    <div class="kn">
-     <div class="knob" id="knob" role="slider" tabindex="0" aria-label="Hlasitosť" aria-valuemin="0" aria-valuemax="100"><div class="kc"></div></div>
-     <div class="grp"><span class="lcd" id="vr">70</span>
-      <div class="row"><button class="ib" id="mute" aria-label="Stlmiť" style="width:44px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9zM16 8a5 5 0 0 1 0 8"/></svg></button>
-      <button class="ib fav" id="fav" aria-label="Obľúbené" style="width:44px"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg></button></div>
-     </div>
+   <div class="grp"><div class="silk">Audio</div>
+    <div class="row" style="gap:8px">
+     <button class="ib" id="mute" aria-label="Stlmiť" style="width:44px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></button>
+     <button class="ib fav" id="fav" aria-label="Obľúbené" style="width:44px"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg></button>
     </div>
-    <input type="range" id="vol" class="sr" min="0" max="100" value="70" tabindex="-1" aria-hidden="true">
    </div>
    <div class="hide"><div id="mc"></div><b id="mt"></b><span id="ms"></span></div>
   </div>
@@ -288,7 +278,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.3.2</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.4.0</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -306,7 +296,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const tmo=(p,ms=7000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let favs=ld('rs-fav',[]),recents=ld('rs-rec',[]),st=null,shown=[],found=[],offset=0,view='home';
-let dst=null,rec=null,recT0=0,recBytes=0;let a=null,hls=null,ctx=null,an=null,canAn=false,playing=false,token=0,t0=0,nowT='',muted=false,vol=ld('rs-vol',70);
+let dst=null,rec=null,recT0=0,recBytes=0;let a=null,hls=null,ctx=null,an=null,canAn=false,playing=false,token=0,t0=0,nowT='',muted=false,vol=100;
 const NAV=[['home','Rádiá','M4 9h16v11H4zM8 9l9-5M9 14.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M17 13h1M17 16h1'],['favs','Obľúbené','M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z'],['store','Úložisko','M3 6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'],['rec','Nahrávanie','M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6']];
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)}
 
@@ -422,8 +412,8 @@ async function icy(url,my){ /* ICY metadáta: názov skladby, ak ich stanica pos
 function step(d){if(!shown.length)return;const i=shown.findIndex(s=>st&&s.id===st.id);play(shown[((i<0?(d>0?-1:0):i)+d+shown.length)%shown.length])}
 $('pp').onclick=toggle;$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('fav').onclick=()=>{if(!st)return toast('Najprv vyber stanicu');if(st.local)return toast('Lokálne súbory a nahrávky sa nedajú pridať do obľúbených.');toggleFav(st)};
-$('mute').onclick=()=>{muted=!muted;if(a)a.muted=muted;$('mute').classList.toggle('on',muted)};
-$('vol').value=vol;function setV(){vol=+$('vol').value;if(a)a.volume=vol/100;$('vol').style.setProperty('--v',vol+'%');knobUpd();sv('rs-vol',vol)}$('vol').oninput=setV;setV();
+const ICO_SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>',ICO_MUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9H3z"/><line x1="15" y1="9" x2="21" y2="15"/><line x1="21" y1="9" x2="15" y2="15"/></svg>';
+$('mute').onclick=()=>{muted=!muted;if(a)a.muted=muted;$('mute').classList.toggle('on',muted);$('mute').innerHTML=muted?ICO_MUT:ICO_SPK};
 document.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();toggle()}});
 $('own').onclick=async()=>{let u=prompt('Adresa streamu (MP3, AAC, OGG, HLS .m3u8, alebo playlist .pls / .m3u):');if(!u)return;u=u.trim();if(!/^https?:\/\//i.test(u))return toast('Neplatná adresa');
  if(/\.(pls|m3u)(\?|$)/i.test(u)){try{const m=(await (await tmo(fetch(u))).text()).match(/^(?:File\d+=)?(https?:\/\/\S+)/mi);if(m)u=m[1].trim()}catch{toast('Playlist sa nepodarilo načítať')}}
@@ -695,15 +685,7 @@ async function wlUpd(){const need=timers.some(active);
  const n=$('tmWl');if(n)n.textContent=need?(wl?'Obrazovka zostane zapnutá.':'Zariadenie nenechaj uspať a kartu nechaj otvorenú.'):''}
 startTicker();
 
-/* ---------- hi-fi prvky: otočný regulátor hlasitosti, bežiaci text VFD ---------- */
-function knobUpd(){const k=$('knob');if(!k)return;k.firstElementChild.style.transform=`rotate(${-135+vol*2.7}deg)`;k.setAttribute('aria-valuenow',vol);$('vr').textContent='VOL '+String(vol).padStart(2,'0')}
-function setVol(v){$('vol').value=Math.max(0,Math.min(100,Math.round(v)));setV()}
-(()=>{const k=$('knob');let y0=0,v0=0,on=false;
- k.addEventListener('pointerdown',e=>{k.setPointerCapture(e.pointerId);on=true;y0=e.clientY;v0=vol});
- k.addEventListener('pointermove',e=>{if(on)setVol(v0+(y0-e.clientY)*.7)});
- k.addEventListener('pointerup',()=>on=false);k.addEventListener('pointercancel',()=>on=false);
- k.addEventListener('wheel',e=>{e.preventDefault();setVol(vol-Math.sign(e.deltaY)*3)},{passive:false});
- k.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();setVol(vol+3)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();setVol(vol-3)}})})();
+/* ---------- bežiaci text VFD ---------- */
 function mq(el,text){if(el._t===text)return;el._t=text;el.title=text;el.textContent='';
  const w=document.createElement('span');w.style.display='inline-block';w.style.whiteSpace='nowrap';
  for(let i=0;i<2;i++){const sp=document.createElement('span');sp.style.display='inline-block';sp.style.whiteSpace='nowrap';sp.textContent=text+'  ';w.appendChild(sp)}
@@ -716,7 +698,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.3.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.4.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
@@ -725,7 +707,7 @@ window.addEventListener('error',e=>reportErr('Chyba: '+(e.message||'?'),(e.filen
 window.addEventListener('unhandledrejection',e=>reportErr('Rejected promise: '+String(e.reason&&(e.reason.message||e.reason)||'?').slice(0,200),String(e.reason&&e.reason.stack||'').slice(0,800)));
 $('bugrep').onclick=()=>{reportErr('Manuálne nahlásenie chýby','');toast('Hlásenie odoslané — ďakujem!')};
 
-knobUpd();nav();upd();setView('home');lookups();requestAnimationFrame(loop);
+nav();upd();setView('home');lookups();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
