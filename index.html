@@ -273,9 +273,9 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
     <button class="tab ghost" id="mfimp" title="Načítať obľúbené stanice zo súboru M3U">⬆ Načítať obľúbené</button>
    </div>
    <div class="bar hide" id="bar-store">
-    <button class="tab on" id="ts1">Nahrávky z rádia</button>
-    <button class="tab" id="ts2">Externý disk / USB</button>
-    <button class="tab ghost" id="opn"><svg viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Otvoriť súbory z disku</button>
+    <button class="tab on" id="ts1">Nahrávky a súbory</button>
+    <button class="tab ghost" id="opn"><svg viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Načítať súbory</button>
+    <button class="tab ghost" id="opd" title="Načítať všetky podporované súbory zo zložky"><svg viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M12 10v6m0 0-2.5-2.5M12 16l2.5-2.5"/></svg>Zložka</button>
    </div>
    <div class="bar hide" id="bar-rec">
     <button class="btn" id="recgo">● NAHRÁVAŤ</button>
@@ -284,10 +284,11 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.7.3 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.0 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
-<input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
+<input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.aif,.aiff,.caf,.webm,.mp4">
+<input type="file" id="fid" hidden webkitdirectory>
 <input type="file" id="m3u" hidden accept=".m3u">
 <div class="mbar" id="mbar" aria-label="Mini prehrávač">
  <button class="mb-info" id="mbi" aria-label="Prejsť na displej"><span class="cover" id="mbc"></span><span class="mt"><b id="mbn">—</b><small id="mbs"></small></span></button>
@@ -354,7 +355,7 @@ const isFav=s=>favs.some(f=>f.id===s.id);
 function list(arr){shown=arr;$('res').innerHTML=`<div class="grid">${arr.map((s,i)=>`<div><button class="card ${st&&st.id===s.id?'cur':''}" data-p="${i}"><div class="cover">${cover(s)}<span class="heart ${isFav(s)?'f':''}" data-f="${i}" role="button" tabindex="0" aria-label="Obľúbené">${heart}</span></div><div class="n">${esc(s.n)}</div><div class="g">${esc([s.co,s.codec,s.br?s.br+' kbps':''].filter(Boolean).join(' · '))}</div></button></div>`).join('')}</div>`}
 $('res').onclick=e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();toggleFav(shown[+f.dataset.f]);return}
  const d=e.target.closest('[data-d]');if(d){e.stopPropagation();const s=shown[+d.dataset.d];if(s)saveFile(s.url,s.n);return}
- const x=e.target.closest('[data-x]');if(x){e.stopPropagation();delRec(shown[+x.dataset.x]);return}
+ const x=e.target.closest('[data-x]');if(x){e.stopPropagation();const s=shown[+x.dataset.x];if(s&&s.kind==='disk')delDisk(s);else delRec(s);return}
  const p=e.target.closest('[data-p]');if(p)play(shown[+p.dataset.p])};
 $('res').onkeydown=e=>{const t=e.target.closest('[data-f],[data-d],[data-x]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();t.click()}};
 function toggleFav(s){if(!s)return;const i=favs.findIndex(f=>f.id===s.id);i<0?favs.push(s):favs.splice(i,1);sv('rs-fav',favs);toast(i<0?'Pridané medzi obľúbené':'Odstránené z obľúbených');if(view==='favs'&&favTab==='fav')list(favs);else refreshMarks();upd()}
@@ -526,18 +527,18 @@ let cdt;$('cc').oninput=()=>{clearTimeout(cdt);cdt=setTimeout(()=>{if(view!=='ho
 $('go').onclick=()=>search();$('more').onclick=()=>search(true);
 
 /* ---------- zobrazenia (menu Input) ---------- */
-let favTab='fav',stTab='recs',disk=[],storeTok=0,recFmt='';const ru=new Map();
+let favTab='fav',disk=[],storeTok=0,recFmt='',recCache=[];const ru=new Map();
 const BARS=['tools','bar-fav','bar-store','bar-rec'];
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function tabs(){[['tf1',favTab==='fav'],['tf2',favTab==='recent'],['ts1',stTab==='recs'],['ts2',stTab==='disk']].forEach(([i,o])=>$(i).classList.toggle('on',o))}
+function tabs(){[['tf1',favTab==='fav'],['tf2',favTab==='recent'],['ts1',true]].forEach(([i,o])=>$(i).classList.toggle('on',o))}
 function setView(v){view=v;storeTok++;nav();BARS.forEach(b=>$(b).classList.add('hide'));$('more').classList.add('hide');tabs();
  if(v==='home'){$('tools').classList.remove('hide');list(found);mq($('stat'),found.length?`Nájdených staníc: ${found.length}`:'');if(!found.length)search();else $('more').classList.toggle('hide',offset%48!==0)}
  else if(v==='favs'){$('bar-fav').classList.remove('hide');const arr=favTab==='fav'?favs:recents;list(arr);mq($('stat'),arr.length?'':(favTab==='fav'?'Zatiaľ nemáš obľúbené stanice. Pridaj ich srdiečkom.':'Zatiaľ si nič nepočúval.'))}
  else if(v==='store'){$('bar-store').classList.remove('hide');renderStore()}
  else{$('bar-rec').classList.remove('hide');renderRecView()}}
 $('tf1').onclick=()=>{favTab='fav';setView('favs')};$('tf2').onclick=()=>{favTab='recent';setView('favs')};
-$('ts1').onclick=()=>{stTab='recs';setView('store')};$('ts2').onclick=()=>{stTab='disk';setView('store')};
-$('togo').onclick=()=>{stTab='recs';setView('store')};
+$('ts1').onclick=()=>setView('store');
+$('togo').onclick=()=>setView('store');
 
 /* ---------- úložisko: nahrávky (IndexedDB) a súbory z disku ---------- */
 const DB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('jkl-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('recs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
@@ -547,19 +548,19 @@ const IC={note:'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1
 const loc=o=>Object.assign({local:true,br:0,tags:'',hls:false,fav:'',lang:'',home:''},o);
 async function loadRecs(){try{return((await DB.all())||[]).sort((a,b)=>b.ts-a.ts).map(r=>{let u=ru.get(r.id);if(!u){u=URL.createObjectURL(r.blob);ru.set(r.id,u)}
  return loc({id:'rec:'+r.id,rid:r.id,n:r.name,url:u,kind:'rec',label:'Nahrávka z rádia',co:'Nahrávka z rádia',codec:(r.name.split('.').pop()||'').toUpperCase(),dur:r.dur||0,meta:`${r.station} · ${mmss(r.dur||0)} · ${(r.size/1048576).toFixed(1)} MB`})})}catch{return[]}}
-function filesHTML(arr){return `<div class="grid">${arr.map((s,i)=>`<div><button class="card file ${st&&st.id===s.id?'cur':''}" data-p="${i}"><div class="top"><span class="fi">${IC.note}</span>${s.kind==='rec'?`<span class="act"><span role="button" tabindex="0" data-d="${i}" aria-label="Stiahnuť">${IC.dl}</span><span role="button" tabindex="0" data-x="${i}" aria-label="Zmazať">${IC.x}</span></span>`:''}</div><div class="bot"><div class="lb">${esc(s.label)}</div><div class="n2">${esc(s.n)}</div><div class="g2">${esc(s.meta)}</div></div></button></div>`).join('')}</div>`}
+function filesHTML(arr){return `<div class="grid">${arr.map((s,i)=>`<div><button class="card file ${st&&st.id===s.id?'cur':''}" data-p="${i}"><div class="top"><span class="fi">${IC.note}</span>${s.kind==='rec'?`<span class="act"><span role="button" tabindex="0" data-d="${i}" aria-label="Stiahnuť">${IC.dl}</span><span role="button" tabindex="0" data-x="${i}" aria-label="Zmazať">${IC.x}</span></span>`:s.kind==='disk'?`<span class="act"><span role="button" tabindex="0" data-x="${i}" aria-label="Odstrániť zo zoznamu">${IC.x}</span></span>`:''}</div><div class="bot"><div class="lb">${esc(s.label)}</div><div class="n2">${esc(s.n)}</div><div class="g2">${esc(s.meta)}</div></div></button></div>`).join('')}</div>`}
 function listFiles(arr){shown=arr;$('res').innerHTML=filesHTML(arr)}
-async function renderStore(){const my=storeTok;
- if(stTab==='recs'){mq($('stat'),'Načítavam…');const items=await loadRecs();if(my!==storeTok)return;
-  mq($('stat'),items.length?`Nahrávok: ${items.length}`:'Zatiaľ nemáš žiadne nahrávky. Spusti stanicu a stlač červené tlačidlo REC.');listFiles(items)}
- else{mq($('stat'),disk.length?`Otvorených súborov: ${disk.length} · zostanú dostupné len do zatvorenia stránky`:'Nie sú otvorené žiadne súbory. Použi „Otvoriť súbory z disku“ alebo ich pretiahni sem.');listFiles(disk)}}
-function addFiles(fs){let n=0;fs.forEach(f=>{if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|aac|m4a|ogg|oga|opus|flac|wav|webm|mp4)$/i.test(f.name))return;
+async function renderStore(){const my=storeTok;mq($('stat'),'Načítavam…');const items=await loadRecs();if(my!==storeTok)return;recCache=items;
+ const all=[...disk,...items];mq($('stat'),all.length?`Položiek: ${all.length} · nahrávky zostávajú v úložisku, načítané súbory len do zatvorenia stránky`:'Zatiaľ nič. Nahraj rádio alebo načítaj súbory z disku.');listFiles(all)}
+function addFiles(fs){let n=0;fs.forEach(f=>{if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|aac|m4a|ogg|oga|opus|flac|wav|aif|aiff|caf|webm|mp4)$/i.test(f.name))return;
  const id='file:'+f.name+'|'+f.size+'|'+f.lastModified;if(disk.some(d=>d.id===id))return;const ext=(f.name.split('.').pop()||'').toUpperCase();
- const it=loc({id,n:f.name,url:URL.createObjectURL(f),kind:'disk',label:'Lokálny súbor',co:'Lokálny súbor',codec:ext.slice(0,5),meta:'Externé úložisko · '+(f.type||ext)});disk.push(it);probeDur(it);n++});
- stTab='disk';setView('store');toast(n?`Pridané súbory: ${n}`:'Nenašli sa podporované zvukové súbory.')}
-$('opn').onclick=()=>$('fi').click();$('fi').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+ const it=loc({id,n:f.name,url:URL.createObjectURL(f),kind:'disk',label:'Lokálny súbor',co:'Lokálny súbor',codec:ext.slice(0,5),meta:'Lokálny súbor · '+(f.type||ext)});disk.push(it);probeDur(it);n++});
+ setView('store');toast(n?`Pridané súbory: ${n}`:'Nenašli sa podporované zvukové súbory.')}
+$('opn').onclick=()=>$('fi').click();$('opd').onclick=()=>$('fid').click();
+const fiGo=e=>{addFiles([...e.target.files]);e.target.value=''};$('fi').onchange=fiGo;$('fid').onchange=fiGo;
 (()=>{const pn=document.querySelector('.panel');pn.addEventListener('dragover',e=>e.preventDefault());pn.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)addFiles([...e.dataTransfer.files])})})();
 function saveFile(u,name){const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove()}
+function delDisk(s){const i=disk.indexOf(s);if(i<0)return;if(st&&st.id===s.id){kill();upd()}URL.revokeObjectURL(s.url);disk.splice(i,1);if(view==='store')renderStore();toast('Súbor odstránený zo zoznamu.')}
 async function delRec(s){if(!s||!confirm('Zmazať nahrávku „'+s.n+'“?'))return;
  try{await DB.del(s.rid)}catch{return toast('Nahrávku sa nepodarilo zmazať.')}
  if(st&&st.id===s.id){kill();upd()}const u=ru.get(s.rid);if(u){URL.revokeObjectURL(u);ru.delete(s.rid)}setView(view)}
@@ -575,7 +576,7 @@ function recNameFor(ext){return (st.n||'radio').replace(/[\\/:*?"<>|\s]+/g,'_').
 async function recSave(blob,name,stn,t0r){const dur=Math.round((Date.now()-t0r)/1000);
  try{await DB.put({id:'r'+t0r,name,station:stn,mime:blob.type,size:blob.size,dur,ts:t0r,blob});
   const u=URL.createObjectURL(blob);saveFile(u,name);setTimeout(()=>URL.revokeObjectURL(u),60000);
-  toast('Nahrávka uložená a stiahnutá: '+name);if((view==='store'&&stTab==='recs')||view==='rec')setView(view)}
+  toast('Nahrávka uložená a stiahnutá: '+name);if(view==='store'||view==='rec')setView(view)}
  catch{const u=URL.createObjectURL(blob);saveFile(u,name);setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Úložisko prehliadača nie je dostupné, nahrávka sa stiahla ako súbor.')}}
 function startRec(){
  if(!playing||!st)return toast('Najprv spusti stanicu.');
@@ -622,7 +623,7 @@ setInterval(()=>{if(dspMode!=='lvl'||!LVL.mAn||!LVL.g||!playing||!canAn||!ctx)re
  LVL.g.gain.setTargetAtTime(tg,ctx.currentTime,2.5)},900);
 /* dĺžka súboru (MediaRecorder WebM ju často nemá v hlavičke) */
 function probeDur(it){const t=new Audio();t.preload='metadata';t.src=it.url;
- const done=d=>{if(d&&isFinite(d)&&d>0){it.dur=d;it.meta=it.meta.replace(/ · \d+:\d\d$/,'')+' · '+mmss(Math.round(d));if(view==='store'&&stTab==='disk')listFiles(disk);else clockUpd()}t.onloadedmetadata=t.ondurationchange=null;t.removeAttribute('src');t.load()};
+ const done=d=>{if(d&&isFinite(d)&&d>0){it.dur=d;it.meta=it.meta.replace(/ · \d+:\d\d$/,'')+' · '+mmss(Math.round(d));if(view==='store')listFiles([...disk,...recCache]);else clockUpd()}t.onloadedmetadata=t.ondurationchange=null;t.removeAttribute('src');t.load()};
  t.onloadedmetadata=()=>{if(isFinite(t.duration))return done(t.duration);t.ondurationchange=()=>{if(isFinite(t.duration))done(t.duration)};t.currentTime=1e101};t.onerror=()=>{}}
 function recStatus(){const el=$('recst');if(!el)return;const e=rec?Math.floor((Date.now()-recT0)/1000):0,can=playing&&canAn&&dst;
  el.innerHTML=`<div class="rl"><span>STANICA</span><b>${esc(st?st.n:'—')}</b></div><div class="rl"><span>STAV</span><b class="${rec?'rd':''}">${rec?'● NAHRÁVA':can?'PRIPRAVENÝ':'NEDOSTUPNÉ'}</b></div><div class="rl"><span>ČAS</span><b>${mmss(e)}</b></div><div class="rl"><span>VEĽKOSŤ</span><b>${(recBytes/1048576).toFixed(1)} MB</b></div><div class="rl"><span>FORMÁT</span><b>${esc(recFmt||'—')}</b></div>`+(!rec&&!can?`<p class="mut">${!st?'Najprv vyber a spusti stanicu v sekcii Rádiá.':playing?'Tento zdroj nepovoľuje prístup k zvuku (chýba CORS), nahrávať sa nedá.':'Najprv spusti prehrávanie.'}</p>`:'')}
@@ -755,7 +756,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.7.3',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.8.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
