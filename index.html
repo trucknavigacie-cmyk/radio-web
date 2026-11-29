@@ -287,7 +287,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.5</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.6</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
   <div class="foot silk" style="margin-top:2px"><span>O autorovi: <a href="mailto:trucknavigacie@gmail.com" style="color:inherit">trucknavigacie@gmail.com</a> — sem môžete písať alebo nahlásiť skopírovanú chybu</span></div>
  </section>
 </div>
@@ -371,8 +371,8 @@ function exportM3U(){if(!favs.length)return toast('Zatiaľ nemáš obľúbené s
  favs.forEach(s=>{const nm=String(s.n||'radio').replace(/"/g,"'").replace(/#/g,'No.'),co=String(s.co||'Rádiá').replace(/"/g,"'"),
   ti=(nm+' ['+(s.codec||'')+(s.br?' '+s.br+'kbps':'')+']').replace(/,/g,' ');
   out+='#EXTINF:-1 tvg-id="'+esc(s.id)+'" tvg-name="'+nm+'" tvg-logo="'+esc(s.fav||'')+'" group-title="'+co+'",'+ti+'\n'+(s.url||'')+'\n'});
- const u=URL.createObjectURL(new Blob([out],{type:'audio/x-mpegurl'})),a=document.createElement('a');
- a.href=u;a.download='internet-radio-oblipene-'+new Date().toISOString().slice(0,10)+'.m3u';document.body.appendChild(a);a.click();a.remove();
+ const u=URL.createObjectURL(new Blob([out],{type:'audio/x-mpegurl'})),a=document.createElement('a'),dn=new Date(),p=x=>String(x).padStart(2,'0');
+ a.href=u;a.download=`IR_Oblubene_stanice_${p(dn.getHours())}.${p(dn.getMinutes())}-${p(dn.getDate())}.${p(dn.getMonth()+1)}.${p(dn.getFullYear()%100)}.m3u`;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Playlist uložený: '+a.download)}
 $('mfexp').onclick=e=>{e.stopPropagation();exportM3U()};
 $('mfimp').onclick=e=>{e.stopPropagation();$('m3u').click()};
@@ -711,7 +711,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.2.5',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.2.6',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
