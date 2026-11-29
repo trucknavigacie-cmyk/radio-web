@@ -284,7 +284,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.7.0 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.7.1 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -413,18 +413,18 @@ function play(s,mode='cors',url,px=0,orig){try{ctx=ctx||new(window.AudioContext|
 const BP={
  ctx:null,src:null,in:null,out:null,all:[],drive:1.6,byp:false,
  N(n){this.all.push(n);return n},
- init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;this.drive=1.25;
+ init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;this.drive=1.1;
   const g=this.N(c.createGain());g.gain.value=this.drive;this.in=g;
-  const agc=this.N(c.createDynamicsCompressor());agc.threshold.value=-26;agc.knee.value=15;agc.ratio.value=3.5;agc.attack.value=.4;agc.release.value=1.5;
+  const agc=this.N(c.createDynamicsCompressor());agc.threshold.value=-28;agc.knee.value=18;agc.ratio.value=2.2;agc.attack.value=.5;agc.release.value=1.8;
   g.connect(agc);
   const F=(t,f,q)=>{const b=this.N(c.createBiquadFilter());b.type=t;b.frequency.value=f;b.Q.value=q;return b},C=()=>this.N(c.createDynamicsCompressor());
   const lo1=F('lowpass',200,.707),lo2=F('lowpass',200,.707),hi1=F('highpass',3000,.707),hi2=F('highpass',3000,.707),
         mh1=F('highpass',200,.707),mh2=F('highpass',200,.707),ml1=F('lowpass',3000,.707),ml2=F('lowpass',3000,.707);
   lo1.connect(lo2);hi1.connect(hi2);mh1.connect(mh2);mh2.connect(ml1);ml1.connect(ml2);
   agc.connect(lo1);agc.connect(hi1);agc.connect(mh1);
-  const band=o=>{const d=C();d.threshold.value=-19;d.knee.value=8;d.ratio.value=3;d.attack.value=.02;d.release.value=.18;
-   const mg=this.N(c.createGain());mg.gain.value=1.18;o.connect(d);d.connect(mg);return mg};
-  const lim=C();lim.threshold.value=-3;lim.knee.value=2;lim.ratio.value=16;lim.attack.value=.002;lim.release.value=.08;
+  const band=o=>{const d=C();d.threshold.value=-17;d.knee.value=10;d.ratio.value=2;d.attack.value=.03;d.release.value=.25;
+   const mg=this.N(c.createGain());mg.gain.value=1.1;o.connect(d);d.connect(mg);return mg};
+  const lim=C();lim.threshold.value=-4;lim.knee.value=3;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.1;
   band(lo2).connect(lim);band(ml2).connect(lim);band(hi2).connect(lim);
   this.out=lim;return this},
  setDrive(v){this.drive=v;if(this.in&&this.ctx)this.in.gain.setTargetAtTime(v,this.ctx.currentTime,.05)},
@@ -438,7 +438,7 @@ const LVL={
  init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;
   const ma=this.N(c.createAnalyser());ma.fftSize=4096;ma.smoothingTimeConstant=.95;this.mAn=ma;this.in=ma;
   const g=this.N(c.createGain());g.gain.value=1;this.g=g;
-  const lim=this.N(c.createDynamicsCompressor());lim.threshold.value=-1;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.1;
+  const lim=this.N(c.createDynamicsCompressor());lim.threshold.value=-1.5;lim.knee.value=1;lim.ratio.value=12;lim.attack.value=.001;lim.release.value=.15;
   ma.connect(g);g.connect(lim);this.out=lim;return this},
  setDrive(){},
  toggleBypass(){if(!this.ctx||!this.src)return;this.byp=!this.byp;try{this.src.disconnect()}catch{}if(this.byp){this.src.connect(this.post||this.out);if(this.rec)this.src.connect(this.rec)}else this.src.connect(this.in)},
@@ -615,11 +615,11 @@ function clockUpd(){const T=$('tm');if(!T)return;let md='STOP',t='0:00',s2='',pg
  else if(playing){md='LIVE';t=mmss(Math.floor((Date.now()-t0)/1000))}
  T.classList.toggle('rec',r);$('md').textContent=md;$('el').textContent=t;$('el2').textContent=s2;$('pgb').style.width=(pg*100)+'%'}
 setInterval(clockUpd,250);
-/* Audiophile Leveler: RMS signálu → pomalý gain riding (časová konštanta 1.8 s = nepočuteľné otočenie gombíka) */
+/* Audiophile Leveler: RMS signálu → pomalý gain riding (časová konštanta 2.5 s = nepočuteľné otočenie gombíka) */
 setInterval(()=>{if(dspMode!=='lvl'||!LVL.mAn||!LVL.g||!playing||!canAn||!ctx)return;
  LVL.mAn.getFloatTimeDomainData(TD);let s=0,n=0;for(let i=0;i<TD.length;i+=4){s+=TD[i]*TD[i];n++}
- const rms=Math.sqrt(s/n)||1e-6,tg=Math.min(2.5,Math.max(.4,.1/rms));
- LVL.g.gain.setTargetAtTime(tg,ctx.currentTime,1.8)},700);
+ const rms=Math.sqrt(s/n)||1e-6,tg=Math.min(2,Math.max(.5,.09/rms));
+ LVL.g.gain.setTargetAtTime(tg,ctx.currentTime,2.5)},900);
 /* dĺžka súboru (MediaRecorder WebM ju často nemá v hlavičke) */
 function probeDur(it){const t=new Audio();t.preload='metadata';t.src=it.url;
  const done=d=>{if(d&&isFinite(d)&&d>0){it.dur=d;it.meta=it.meta.replace(/ · \d+:\d\d$/,'')+' · '+mmss(Math.round(d));if(view==='store'&&stTab==='disk')listFiles(disk);else clockUpd()}t.onloadedmetadata=t.ondurationchange=null;t.removeAttribute('src');t.load()};
@@ -755,7 +755,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.7.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.7.1',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
