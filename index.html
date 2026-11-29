@@ -281,7 +281,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.6.0 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.6.1 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -411,7 +411,7 @@ const BP={
  ctx:null,src:null,in:null,out:null,all:[],drive:1.6,byp:false,
  N(n){this.all.push(n);return n},
  init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;this.drive=1.6;
-  const g=this.N(c.createGain());g.gain.value=this.drive;this.in=g;
+  const g=this.N(c.createGain());g.gain.value=this.drive;this.in=g;s.connect(g);
   const agc=this.N(c.createDynamicsCompressor());agc.threshold.value=-26;agc.knee.value=15;agc.ratio.value=3.5;agc.attack.value=.4;agc.release.value=1.5;
   g.connect(agc);
   const F=(t,f,q)=>{const b=this.N(c.createBiquadFilter());b.type=t;b.frequency.value=f;b.Q.value=q;return b},C=()=>this.N(c.createDynamicsCompressor());
@@ -727,7 +727,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.6.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.6.1',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
