@@ -63,6 +63,7 @@ nav{display:flex;gap:6px}
 .play{width:68px;color:var(--amb)}
 .ib.on{color:#fff;background:linear-gradient(#a33a32,#5c1612);animation:pu 1.2s infinite}
 #mute.on{color:var(--amb)}
+.ib.dsp-on{color:var(--amb);border-color:#8a6d1f;box-shadow:0 0 8px #ffb84d33,inset 0 1px 0 #ffffff14}
 @keyframes pu{50%{opacity:.7}}
 nav button{position:relative;min-width:82px;padding:11px 8px 6px;display:flex;flex-direction:column;gap:3px;align-items:center;font-size:12px;letter-spacing:.8px;white-space:nowrap}
 nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -248,6 +249,8 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
     <div class="row" style="gap:8px">
      <button class="ib" id="mute" aria-label="Stlmiť" style="width:44px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg></button>
      <button class="ib fav" id="fav" aria-label="Obľúbené" style="width:44px"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg></button>
+     <button class="ib" id="dspB" aria-label="Broadcast Processing" title="Broadcast: kompresia + pumping" style="width:44px"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="3" height="10" rx="1"/><rect x="10.5" y="5" width="3" height="15" rx="1"/><rect x="17" y="8" width="3" height="12" rx="1"/></svg></button>
+     <button class="ib" id="dspL" aria-label="Audiophile Leveler" title="Audiophile: transparentná normalizácia hlasitosti" style="width:44px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 3.5-4 5-2"/></svg></button>
     </div>
    </div>
    <div class="hide"><div id="mc"></div><b id="mt"></b><span id="ms"></span></div>
@@ -281,7 +284,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.6.2 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.7.0 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -298,7 +301,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tmo=(p,ms=7000)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let favs=ld('rs-fav',[]),recents=ld('rs-rec',[]),st=null,shown=[],found=[],offset=0,view='home';
+let favs=ld('rs-fav',[]),recents=ld('rs-rec',[]),st=null,shown=[],found=[],offset=0,view='home',dspMode=ld('rs-dsp','lvl');
 let dst=null,rec=null,recT0=0,recBytes=0;let a=null,hls=null,ctx=null,an=null,canAn=false,playing=false,token=0,t0=0,nowT='',muted=false,vol=100;
 const NAV=[['home','Rádiá','M4 9h16v11H4zM8 9l9-5M9 14.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M17 13h1M17 16h1'],['favs','Obľúbené','M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z'],['store','Úložisko','M3 6a1 1 0 0 1 1-1h5l2 2.5h8a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'],['rec','Nahrávanie','M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6']];
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -388,7 +391,7 @@ $('m3u').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 
 /* ---------- prehrávanie ---------- */
 const isH=(s,u)=>s.hls||/\.m3u8(\?|$)/i.test(u);
-function kill(){stopRec();dst=null;token++;if(hls){hls.destroy();hls=null}if(a){a.onerror=a.onplaying=a.onwaiting=a.onpause=null;a.pause();a.removeAttribute('src');a.load();a=null}try{an&&an.disconnect()}catch{}an=null;try{BP.disconnect()}catch{}canAn=false;playing=false;nowT=''}
+function kill(){stopRec();dst=null;token++;if(hls){hls.destroy();hls=null}if(a){a.onerror=a.onplaying=a.onwaiting=a.onpause=null;a.pause();a.removeAttribute('src');a.load();a=null}try{an&&an.disconnect()}catch{}an=null;try{BP.disconnect()}catch{}try{LVL.disconnect()}catch{}canAn=false;playing=false;nowT=''}
 function play(s,mode='cors',url,px=0,orig){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch{}
  if(mode==='cors'&&!url){t0=Date.now();if(!s.local){recents=[s,...recents.filter(r=>r.id!==s.id)].slice(0,20);sv('rs-rec',recents);api('/json/url/'+s.id).catch(()=>{})}}
  kill();const my=token;st=s;url=url||s.url;orig=orig||url;a=new Audio();a.volume=vol/100;a.muted=muted;
@@ -411,7 +414,7 @@ const BP={
  ctx:null,src:null,in:null,out:null,all:[],drive:1.6,byp:false,
  N(n){this.all.push(n);return n},
  init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;this.drive=1.25;
-  const g=this.N(c.createGain());g.gain.value=this.drive;this.in=g;s.connect(g);
+  const g=this.N(c.createGain());g.gain.value=this.drive;this.in=g;
   const agc=this.N(c.createDynamicsCompressor());agc.threshold.value=-26;agc.knee.value=15;agc.ratio.value=3.5;agc.attack.value=.4;agc.release.value=1.5;
   g.connect(agc);
   const F=(t,f,q)=>{const b=this.N(c.createBiquadFilter());b.type=t;b.frequency.value=f;b.Q.value=q;return b},C=()=>this.N(c.createDynamicsCompressor());
@@ -428,9 +431,29 @@ const BP={
  toggleBypass(){if(!this.ctx||!this.src)return;this.byp=!this.byp;try{this.src.disconnect()}catch{}if(this.byp){this.src.connect(this.post||this.out);if(this.rec)this.src.connect(this.rec)}else this.src.connect(this.in)},
  resume(){try{this.ctx&&this.ctx.resume()}catch{}},
  disconnect(){this.all.forEach(n=>{try{n.disconnect()}catch{}});this.all=[];this.in=this.out=this.src=this.post=this.rec=null}};
+/* ---------- Audiophile Leveler: transparentná RMS normalizácia (žiadne filtre, len pomalý gain riding + bezpečnostný limiter) ---------- */
+const LVL={
+ ctx:null,src:null,in:null,out:null,post:null,rec:null,all:[],g:null,mAn:null,byp:false,
+ N(n){this.all.push(n);return n},
+ init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;
+  const ma=this.N(c.createAnalyser());ma.fftSize=4096;ma.smoothingTimeConstant=.95;this.mAn=ma;this.in=ma;
+  const g=this.N(c.createGain());g.gain.value=1;this.g=g;
+  const lim=this.N(c.createDynamicsCompressor());lim.threshold.value=-1;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.1;
+  ma.connect(g);g.connect(lim);this.out=lim;return this},
+ setDrive(){},
+ toggleBypass(){if(!this.ctx||!this.src)return;this.byp=!this.byp;try{this.src.disconnect()}catch{}if(this.byp){this.src.connect(this.post||this.out);if(this.rec)this.src.connect(this.rec)}else this.src.connect(this.in)},
+ resume(){try{this.ctx&&this.ctx.resume()}catch{}},
+ disconnect(){this.all.forEach(n=>{try{n.disconnect()}catch{}});this.all=[];this.in=this.out=this.src=this.post=this.rec=this.g=this.mAn=null}};
+/* prepínanie DSP režimu: off | bcast | lvl — src sa prepája na vstup aktívneho reťazca */
+function wireDSP(){if(!BP.src)return;try{BP.src.disconnect()}catch{}
+ const t=dspMode==='bcast'?BP:dspMode==='lvl'?LVL:null;
+ if(t)BP.src.connect(t.in);else{BP.src.connect(an);if(dst)BP.src.connect(dst)}updDsp()}
+function updDsp(){$('dspB').classList.toggle('dsp-on',dspMode==='bcast');$('dspL').classList.toggle('dsp-on',dspMode==='lvl')}
+$('dspB').onclick=()=>{dspMode=dspMode==='bcast'?'off':'bcast';sv('rs-dsp',dspMode);wireDSP()};
+$('dspL').onclick=()=>{dspMode=dspMode==='lvl'?'off':'lvl';sv('rs-dsp',dspMode);wireDSP()};
 /* verejné CORS proxy endpointy (fallback pre stanice bez ACAO hlavičky) */
 const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
-function hook(){let src=null;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();if(ctx.state!=='running'){canAn=false;return}src=ctx.createMediaElementSource(a);BP.init(ctx,src);an=ctx.createAnalyser();an.fftSize=4096;BP.post=an;BP.out.connect(an);an.connect(ctx.destination);dst=ctx.createMediaStreamDestination();BP.rec=dst;BP.out.connect(dst);canAn=true}catch{try{BP.disconnect()}catch{}try{src&&src.connect(ctx.destination)}catch{}canAn=false}}
+function hook(){let src=null;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();if(ctx.state!=='running'){canAn=false;return}src=ctx.createMediaElementSource(a);BP.init(ctx,src);LVL.init(ctx,src);an=ctx.createAnalyser();an.fftSize=4096;BP.post=LVL.post=an;BP.out.connect(an);LVL.out.connect(an);an.connect(ctx.destination);dst=ctx.createMediaStreamDestination();BP.rec=LVL.rec=dst;BP.out.connect(dst);LVL.out.connect(dst);canAn=true;wireDSP()}catch{try{BP.disconnect()}catch{}try{LVL.disconnect()}catch{}try{src&&src.connect(ctx.destination)}catch{}canAn=false}}
 function toggle(){if(!st)return toast('Najprv vyber stanicu');if(st.local&&a){a.paused?a.play().catch(()=>{}):a.pause();return}if(playing||(a&&!a.paused)){kill();upd()}else play(st)}
 async function icy(url,my){ /* ICY metadáta: názov skladby, ak ich stanica posiela a povoľuje čítanie */
  while(my===token){try{const ac=new AbortController();const r=await tmo(fetch(url,{headers:{'Icy-MetaData':'1'},signal:ac.signal}),8000);const mi=+r.headers.get('icy-metaint');if(!mi){ac.abort();return}
@@ -592,6 +615,11 @@ function clockUpd(){const T=$('tm');if(!T)return;let md='STOP',t='0:00',s2='',pg
  else if(playing){md='LIVE';t=mmss(Math.floor((Date.now()-t0)/1000))}
  T.classList.toggle('rec',r);$('md').textContent=md;$('el').textContent=t;$('el2').textContent=s2;$('pgb').style.width=(pg*100)+'%'}
 setInterval(clockUpd,250);
+/* Audiophile Leveler: RMS signálu → pomalý gain riding (časová konštanta 1.8 s = nepočuteľné otočenie gombíka) */
+setInterval(()=>{if(dspMode!=='lvl'||!LVL.mAn||!LVL.g||!playing||!canAn||!ctx)return;
+ LVL.mAn.getFloatTimeDomainData(TD);let s=0,n=0;for(let i=0;i<TD.length;i+=4){s+=TD[i]*TD[i];n++}
+ const rms=Math.sqrt(s/n)||1e-6,tg=Math.min(2.5,Math.max(.4,.1/rms));
+ LVL.g.gain.setTargetAtTime(tg,ctx.currentTime,1.8)},700);
 /* dĺžka súboru (MediaRecorder WebM ju často nemá v hlavičke) */
 function probeDur(it){const t=new Audio();t.preload='metadata';t.src=it.url;
  const done=d=>{if(d&&isFinite(d)&&d>0){it.dur=d;it.meta=it.meta.replace(/ · \d+:\d\d$/,'')+' · '+mmss(Math.round(d));if(view==='store'&&stTab==='disk')listFiles(disk);else clockUpd()}t.onloadedmetadata=t.ondurationchange=null;t.removeAttribute('src');t.load()};
@@ -727,7 +755,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.6.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.7.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
@@ -736,7 +764,7 @@ window.addEventListener('error',e=>reportErr('Chyba: '+(e.message||'?'),(e.filen
 window.addEventListener('unhandledrejection',e=>reportErr('Rejected promise: '+String(e.reason&&(e.reason.message||e.reason)||'?').slice(0,200),String(e.reason&&e.reason.stack||'').slice(0,800)));
 $('bugrep').onclick=()=>{reportErr('Manuálne nahlásenie chýby','');toast('Hlásenie odoslané — ďakujem!')};
 
-nav();upd();setView('home');lookups();requestAnimationFrame(loop);
+updDsp();nav();upd();setView('home');lookups();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
