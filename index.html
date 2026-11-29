@@ -284,7 +284,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.1 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.2 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.aif,.aiff,.caf,.webm,.mp4">
@@ -761,7 +761,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.8.1',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.8.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
@@ -771,6 +771,8 @@ window.addEventListener('unhandledrejection',e=>reportErr('Rejected promise: '+S
 $('bugrep').onclick=()=>{reportErr('Manuálne nahlásenie chýby','');toast('Hlásenie odoslané — ďakujem!')};
 
 updDsp();nav();upd();setView('home');lookups();requestAnimationFrame(loop);
+/* debug režim pre mobilné testovanie: ?debug otvorí Eruda konzolu */
+if(/[?&]debug\b/.test(location.search)){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/eruda@3';s.onload=()=>eruda.init({tool:['console','network','elements']});document.head.appendChild(s)}
 </script>
 </body>
 </html>
