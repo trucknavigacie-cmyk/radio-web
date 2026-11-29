@@ -49,7 +49,7 @@ button{background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit
 .uname em{font-style:normal;font-size:17px;margin-right:6px}
 .u-an .vfd{padding:10px 12px 4px}
 canvas{width:100%;height:clamp(96px,17vh,150px);display:block}
-.amsg{color:var(--amb);font-size:12px;min-height:16px;text-shadow:none}
+.amsg{color:var(--amb);font-size:12px;min-height:16px;text-shadow:none;white-space:nowrap;overflow:hidden}
 /* ovládanie */
 .ctlrow{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:flex-end;justify-content:space-between}
 .grp{display:flex;flex-direction:column;gap:6px}
@@ -151,7 +151,7 @@ nav button.on{color:#fff}nav button.on::before{background:var(--amb);box-shadow:
 .sw.on{background:#8a4d12;border-color:var(--amb)}.sw.on::after{left:22px;background:#fff}
 .sw:disabled{opacity:.4;cursor:default}
 .tmn{margin-top:10px;line-height:1.4}.tmn .btn{margin-top:8px}
-.stat{color:var(--vm);font-size:13px;margin-bottom:10px;min-height:18px;text-shadow:none}
+.stat{color:var(--vm);font-size:13px;margin-bottom:10px;min-height:18px;text-shadow:none;white-space:nowrap;overflow:hidden}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .card{text-align:left;display:block;width:100%;color:inherit;position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:3px;border:1px solid #1d4a43;background:#020807}
 .card::after{content:"";position:absolute;inset:auto 0 0 0;height:58%;background:linear-gradient(#0000,#000d);pointer-events:none;z-index:1}
@@ -288,7 +288,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.9</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.3.0</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -331,13 +331,13 @@ async function search(more){
  if(q)p.set('name',q);if(g)p.set('tag',g.toLowerCase());if(ciso)p.set('countrycode',ciso);
  if(f&&f!=='HLS'){p.set('codec',f);p.set('codecExact','true')}
  if(location.protocol==='https:')p.set('is_https','true');
- $('stat').textContent='Hľadám…';$('more').classList.add('hide');
+ mq($('stat'),'Hľadám…');$('more').classList.add('hide');
  try{const raw=await api('/json/stations/search?'+p);offset+=raw.length;
   let d=raw.map(norm).filter(s=>s.url&&!found.some(x=>x.id===s.id));if(f==='HLS')d=d.filter(s=>s.hls);
   found=found.concat(d);if(view!=='home')return;list(found);
-  $('stat').textContent=found.length?`Nájdených staníc: ${found.length}${raw.length===48?'+':''}`:'Nič sa nenašlo. Skús iný názov, žáner alebo krajinu.';
+  mq($('stat'),found.length?`Nájdených staníc: ${found.length}${raw.length===48?'+':''}`:'Nič sa nenašlo. Skús iný názov, žáner alebo krajinu.');
   $('more').classList.toggle('hide',raw.length<48)}
- catch{if(view!=='home')return;$('stat').textContent='Vyhľadávanie zlyhalo: databáza rádií (radio-browser.info) je nedostupná alebo ju prehliadač blokuje. Otvor stránku ako stiahnutý súbor alebo na vlastnom serveri.';list([])}}
+ catch{if(view!=='home')return;mq($('stat'),'Vyhľadávanie zlyhalo: databáza rádií (radio-browser.info) je nedostupná alebo ju prehliadač blokuje. Otvor stránku ako stiahnutý súbor alebo na vlastnom serveri.');list([])}}
 /* ---------- krajiny: aliasy + diakritika (port z alternatívnej verzie) ---------- */
 const stripDiacritics=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const COUNTRY_ALIASES={'slovensko':'SK','slovenska republika':'SK','cesko':'CZ','ceska republika':'CZ','czech republic':'CZ','nemecko':'DE','germany':'DE','deutschland':'DE','rakusko':'AT','austria':'AT','oesterreich':'AT','madarsko':'HU','hungary':'HU','polsko':'PL','poland':'PL','polska':'PL','francuzsko':'FR','france':'FR','italo':'IT','taliansko':'IT','italy':'IT','italia':'IT','spanielsko':'ES','spain':'ES','espana':'ES','anglicko':'GB','velka britania':'GB','united kingdom':'GB','uk':'GB','britain':'GB','usa':'US','amerika':'US','united states':'US','spojene staty':'US','rusko':'RU','russia':'RU','ukrajina':'UA','ukraine':'UA','holandsko':'NL','netherlands':'NL','nizozemsko':'NL','belgicko':'BE','belgium':'BE','svidsko':'SE','svedsko':'SE','sweden':'SE','norsko':'NO','norway':'NO','norwegia':'NO','dansko':'DK','denmark':'DK','finsko':'FI','finland':'FI','sajcarsko':'CH','suisi':'CH','switzerland':'CH','schweiz':'CH','suisse':'CH','irsko':'IE','ireland':'IE','island':'IS','iceland':'IS','portugalsko':'PT','portugal':'PT','gricko':'GR','grecko':'GR','greece':'GR','turecko':'TR','turkey':'TR','turkiye':'TR','cina':'CN','china':'CN','japonsko':'JP','japan':'JP','brazilsko':'BR','brazil':'BR','brasil':'BR','argentina':'AR','arentina':'AR','mexiko':'MX','mexico':'MX','chile':'CL','peru':'PE','kolumbia':'CO','colombia':'CO','venezuela':'VE','kanada':'CA','canada':'CA','srbsko':'RS','serbia':'RS','chorvatsko':'HR','croatia':'HR','bulharsko':'BG','bulgaria':'BG','rumunsko':'RO','romania':'RO','avstralia':'AU','australia':'AU','novy zeland':'NZ','new zealand':'NZ','india':'IN'};
@@ -440,7 +440,7 @@ function upd(){clockUpd();
  $('qb').innerHTML=s?`<b>${esc((s.hls?'HLS':s.codec)||'—')}</b><small>${s.br?s.br+' kbps':'&nbsp;'}</small>`:'<b>—</b><small>&nbsp;</small>';
  $('pp').innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">${playing?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>'}</svg>`;$('pp').setAttribute('aria-label',playing?'Pozastaviť':'Prehrať');
  $('fav').classList.toggle('f',!!s&&isFav(s));$('lv').classList.toggle('on',playing);$('lt').textContent=playing?(s&&s.local?'SÚBOR':'NAŽIVO'):'OFFLINE';
- $('am').textContent=playing&&!canAn?'Spektrálny analyzér nie je k dispozícii: stanica nepovoľuje analýzu zvuku (chýba CORS).':'';
+ mq($('am'),playing&&!canAn?'Spektrálny analyzér nie je k dispozícii: stanica nepovoľuje analýzu zvuku (chýba CORS).':'');
  document.title=playing&&s?`▶ ${nowT||s.n}`:'Internetové rádio';
  if('mediaSession' in navigator&&s){try{navigator.mediaSession.metadata=new MediaMetadata({title:nowT||s.n,artist:s.n});navigator.mediaSession.setActionHandler('play',toggle);navigator.mediaSession.setActionHandler('pause',toggle);navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1))}catch{}}mbUpd()}
 
@@ -489,8 +489,8 @@ const BARS=['tools','bar-fav','bar-store','bar-rec'];
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function tabs(){[['tf1',favTab==='fav'],['tf2',favTab==='recent'],['ts1',stTab==='recs'],['ts2',stTab==='disk']].forEach(([i,o])=>$(i).classList.toggle('on',o))}
 function setView(v){view=v;storeTok++;nav();BARS.forEach(b=>$(b).classList.add('hide'));$('more').classList.add('hide');tabs();
- if(v==='home'){$('tools').classList.remove('hide');list(found);$('stat').textContent=found.length?`Nájdených staníc: ${found.length}`:'';if(!found.length)search();else $('more').classList.toggle('hide',offset%48!==0)}
- else if(v==='favs'){$('bar-fav').classList.remove('hide');const arr=favTab==='fav'?favs:recents;list(arr);$('stat').textContent=arr.length?'':(favTab==='fav'?'Zatiaľ nemáš obľúbené stanice. Pridaj ich srdiečkom.':'Zatiaľ si nič nepočúval.')}
+ if(v==='home'){$('tools').classList.remove('hide');list(found);mq($('stat'),found.length?`Nájdených staníc: ${found.length}`:'');if(!found.length)search();else $('more').classList.toggle('hide',offset%48!==0)}
+ else if(v==='favs'){$('bar-fav').classList.remove('hide');const arr=favTab==='fav'?favs:recents;list(arr);mq($('stat'),arr.length?'':(favTab==='fav'?'Zatiaľ nemáš obľúbené stanice. Pridaj ich srdiečkom.':'Zatiaľ si nič nepočúval.'))}
  else if(v==='store'){$('bar-store').classList.remove('hide');renderStore()}
  else{$('bar-rec').classList.remove('hide');renderRecView()}}
 $('tf1').onclick=()=>{favTab='fav';setView('favs')};$('tf2').onclick=()=>{favTab='recent';setView('favs')};
@@ -508,9 +508,9 @@ async function loadRecs(){try{return((await DB.all())||[]).sort((a,b)=>b.ts-a.ts
 function filesHTML(arr){return `<div class="grid">${arr.map((s,i)=>`<div><button class="card file ${st&&st.id===s.id?'cur':''}" data-p="${i}"><div class="top"><span class="fi">${IC.note}</span>${s.kind==='rec'?`<span class="act"><span role="button" tabindex="0" data-d="${i}" aria-label="Stiahnuť">${IC.dl}</span><span role="button" tabindex="0" data-x="${i}" aria-label="Zmazať">${IC.x}</span></span>`:''}</div><div class="bot"><div class="lb">${esc(s.label)}</div><div class="n2">${esc(s.n)}</div><div class="g2">${esc(s.meta)}</div></div></button></div>`).join('')}</div>`}
 function listFiles(arr){shown=arr;$('res').innerHTML=filesHTML(arr)}
 async function renderStore(){const my=storeTok;
- if(stTab==='recs'){$('stat').textContent='Načítavam…';const items=await loadRecs();if(my!==storeTok)return;
-  $('stat').textContent=items.length?`Nahrávok: ${items.length}`:'Zatiaľ nemáš žiadne nahrávky. Spusti stanicu a stlač červené tlačidlo REC.';listFiles(items)}
- else{$('stat').textContent=disk.length?`Otvorených súborov: ${disk.length} · zostanú dostupné len do zatvorenia stránky`:'Nie sú otvorené žiadne súbory. Použi „Otvoriť súbory z disku“ alebo ich pretiahni sem.';listFiles(disk)}}
+ if(stTab==='recs'){mq($('stat'),'Načítavam…');const items=await loadRecs();if(my!==storeTok)return;
+  mq($('stat'),items.length?`Nahrávok: ${items.length}`:'Zatiaľ nemáš žiadne nahrávky. Spusti stanicu a stlač červené tlačidlo REC.');listFiles(items)}
+ else{mq($('stat'),disk.length?`Otvorených súborov: ${disk.length} · zostanú dostupné len do zatvorenia stránky`:'Nie sú otvorené žiadne súbory. Použi „Otvoriť súbory z disku“ alebo ich pretiahni sem.');listFiles(disk)}}
 function addFiles(fs){let n=0;fs.forEach(f=>{if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|aac|m4a|ogg|oga|opus|flac|wav|webm|mp4)$/i.test(f.name))return;
  const id='file:'+f.name+'|'+f.size+'|'+f.lastModified;if(disk.some(d=>d.id===id))return;const ext=(f.name.split('.').pop()||'').toUpperCase();
  const it=loc({id,n:f.name,url:URL.createObjectURL(f),kind:'disk',label:'Lokálny súbor',co:'Lokálny súbor',codec:ext.slice(0,5),meta:'Externé úložisko · '+(f.type||ext)});disk.push(it);probeDur(it);n++});
@@ -579,7 +579,7 @@ function probeDur(it){const t=new Audio();t.preload='metadata';t.src=it.url;
  t.onloadedmetadata=()=>{if(isFinite(t.duration))return done(t.duration);t.ondurationchange=()=>{if(isFinite(t.duration))done(t.duration)};t.currentTime=1e101};t.onerror=()=>{}}
 function recStatus(){const el=$('recst');if(!el)return;const e=rec?Math.floor((Date.now()-recT0)/1000):0,can=playing&&canAn&&dst;
  el.innerHTML=`<div class="rl"><span>STANICA</span><b>${esc(st?st.n:'—')}</b></div><div class="rl"><span>STAV</span><b class="${rec?'rd':''}">${rec?'● NAHRÁVA':can?'PRIPRAVENÝ':'NEDOSTUPNÉ'}</b></div><div class="rl"><span>ČAS</span><b>${mmss(e)}</b></div><div class="rl"><span>VEĽKOSŤ</span><b>${(recBytes/1048576).toFixed(1)} MB</b></div><div class="rl"><span>FORMÁT</span><b>${esc(recFmt||'—')}</b></div>`+(!rec&&!can?`<p class="mut">${!st?'Najprv vyber a spusti stanicu v sekcii Rádiá.':playing?'Tento zdroj nepovoľuje prístup k zvuku (chýba CORS), nahrávať sa nedá.':'Najprv spusti prehrávanie.'}</p>`:'')}
-async function renderRecView(){const my=storeTok;$('stat').textContent='';
+async function renderRecView(){const my=storeTok;mq($('stat'),'');
  $('res').innerHTML='<div class="recst" id="recst"></div><div class="sub">Časovač nahrávania</div><div id="tmr"></div><div class="sub">Posledné nahrávky</div><div id="recl"></div>';recStatus();renderTimers();
  const items=await loadRecs();if(my!==storeTok)return;shown=items.slice(0,8);
  $('recl').innerHTML=shown.length?filesHTML(shown):'<p class="mut">Zatiaľ žiadne nahrávky.</p>'}
@@ -707,13 +707,13 @@ function setVol(v){$('vol').value=Math.max(0,Math.min(100,Math.round(v)));setV()
 function mq(el,text){if(el._t===text)return;el._t=text;el.title=text;el.textContent='';const sp=document.createElement('span');sp.textContent=text;el.appendChild(sp);
  requestAnimationFrame(()=>{const o=sp.scrollWidth-el.clientWidth;if(o>4){sp.style.setProperty('--d',-(o+4)+'px');sp.style.animationDuration=Math.max(6,o/28)+'s';sp.classList.add('sc')}})}
 function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s);if(!s)return;
- $('mbc').innerHTML=cover(s);$('mbn').textContent=s.n;
- $('mbs').textContent=nowT||(playing?(s.local?(s.meta||''):[s.co,s.hls?'HLS':s.codec].filter(Boolean).join(' · ')):'Pozastavené');
+ $('mbc').innerHTML=cover(s);mq($('mbn'),s.n);
+ mq($('mbs'),nowT||(playing?(s.local?(s.meta||''):[s.co,s.hls?'HLS':s.codec].filter(Boolean).join(' · ')):'Pozastavené'));
  $('mbpp').innerHTML=$('pp').innerHTML;$('mbpp').setAttribute('aria-label',playing?'Pozastaviť':'Prehrať')}
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.2.9',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.3.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
