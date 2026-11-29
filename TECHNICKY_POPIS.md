@@ -1,6 +1,6 @@
 # TECHNICKÝ POPIS — JKL AUDIO SYSTEM (Internetové rádio)
 
-**Verzia dokumentu:** v1.7.1 · **Dátum:** 29.11.2026
+**Verzia dokumentu:** v1.8.6 · **Dátum:** 29.11.2026
 **Účel:** kompletná špecifikácia na replikáciu aplikácie alebo pokračovanie vývoja v novom chate.
 
 ---
@@ -22,6 +22,7 @@ Všetok kód je vanilla JS (ES6+), CSS v `<style>`, žiadne frameworky.
 | `radio-svet.html` | Single-file prenosná verzia (hls.js z CDN jsdelivr) — identický kód, iný `<script src>` |
 | `hls.min.js` | hls.js v1.5.13 (Apache-2.0, licencia v `LICENSE.hls.js` + banner) |
 | `tests/logic.test.js` | 23 automatizovaných testov (jsdom), `npm test` |
+| `~/radio-exe/` | **Electron desktop wrapper** (mimo repa) — `main.cjs` + skopírované app súbory; `npm run dist` → `dist/JKL-Audio-System-X-portable.exe` (~106 MB). Build na Linuxe: NSIS inštalátor vyžaduje `wine` (nemáme sudo) → funguje iba **portable** target |
 | `LICENSE` | Všetky práva vyhradené — JKL AUDIO SYSTEM © 2026 |
 | `THIRD_PARTY_NOTICES.md` | Audit knižníc a licencií |
 
@@ -65,17 +66,21 @@ Pre single-line texty ktoré pretekajú: wrapper span s 2 kópiami textu, CSS an
 
 ```
 1. mode='cors'  → direct URL, crossOrigin='anonymous'
-   └ fail → proxy×3 (allorigins.win/raw, codetabs.com/v1/proxy, corsproxy.io)
-2. mode='plain' → originálna URL bez CORS (pre non-CORS stanice)
+   └ fail → proxy×3 (allorigins.win/raw, codetabs.com/v1/proxy, test.cors.workers.dev)
+              — proxy IBA pre non-HLS; HLS sa neproxuje
+2. mode='plain' → originálna URL bez CORS (pre non-CORS stanice; platí aj pre HLS —
+              na iOSe native HLS funguje bez ACAO)
 3. http→https upgrade originálnej URL (mode='cors', px=0)
 4. fail → kill() + toast podľa typu (HTTP-only / offline / lokálny súbor)
 ```
 
-- Timeout 12 s na pokus; `a.play().catch()` — `AbortError` ignorovaný (pauza), iné → fail
+- Timeout 12 s na pokus; `a.play().catch()` — `AbortError` ignorovaný (pauza), `NotAllowedError` → armiuje `pendRetry` (iOS: ďaľší pokus až po ďalšom tape), iné → fail
+- **`pendRetry`:** iOS Safari vyžaduje user gesture pre `play()` — fallback hop bez gestu dostane `NotAllowedError` → toast „Klepni kdekoľvek" → `pointerdown` handler spustí armovaný pokus v rámci gestu
+- `pmode` (globálna) drží aktuálny mode — `pointerdown` retry `hook()` ak `playing && pmode!=='plain' && !an`
 - `token` guard — staré async handlery sa po prepnutí stanice ignorujú
-- HLS (`.m3u8`): native `canPlayType` alebo `hls.js`; **HLS sa cez proxy neprepúšťa**
+- `hook()` je **async** — `await ctx.resume()` + 400 ms retry ak suspended; `onplaying` má `await hook()` + token re-check
 - ICY metadáta: `icy()` fetch s `Icy-MetaData: 1` → `StreamTitle` → zobrazenie v podtitul
-- `hook()` — volá sa pri `onplaying` ak `mode!=='plain'` → buduje DSP reťazec
+- **Analyzér vyžaduje CORS** — plain-mode stanice ho nemajú (správa v `#am`)
 
 ---
 
@@ -175,9 +180,13 @@ Objektové URL nahrávok sa cache-ujú v `ru` (Map), invalidujú sa pri delete.
 
 ## 10. Chybové hlásenie
 
-- `reportErr()` → ntfy.sh téma `radio-web-chyby-7f3a9k2x` (sendBeacon alebo fetch POST)
-- Zachytáva `window.error` + `unhandledrejection` + manuálne tlačidlo „Nahlásiť chybu"
-- Dedup: rovnaká chyba max 1×/min, max 20 správ; payload: verzia, URL, UA, screen, čas
+- `reportErr()` → ntfy.sh téma `radio-web-chyby-7f3a9k2x` (sendBeacon alebo fetch POST) — **agent si ju vie prečítať cez curl**
+- Zachytáva `window.error` + `unhandledrejection` + `console.error` (do `_elog` buffera, posledných 10)
+- **Dve cesty k manuálnemu hláseniu:** tlačidlo „Nahlásiť chybu" v pätičke + **dlhý stisk ~0.8 s na text verzie** (`#ftv`, vibrácia na Android); obe volajú `sendBug()`
+- `sendBug()` pýta voliteľný popis cez `prompt()` a posiela JSON diagnostiku: `{v, note, os, view, found, online, st:{n,u,hls,loc}, play:{on,mode,an,canAn,ctx,dsp,muted,hls}, errs, lang, t}`
+- `os` sa deteguje z UA (iOS/Android/Windows/macOS/Linux)
+- Dedup: rovnaká chyba max 1×/min, max 20 správ; payload limit 2500 znakov; ntfy telo + URL + UA + screen + čas
+- **`?debug` query** → nahraje Eruda konzolu z CDN (pre mobilné testovanie)
 
 ---
 
@@ -196,7 +205,9 @@ Objektové URL nahrávok sa cache-ujú v `ru` (Map), invalidujú sa pri delete.
 ## 12. Známe obmedzenia
 
 - **CORS:** DSP/analyzér/nahrávanie fungujú len cez `crossOrigin='anonymous'` streamy — riešené proxy fallbackom (verejné proxy, nespoľahlivé); HLS sa neproxuje
-- **iOS/Safari:** AudioContext vyžaduje user gesture — `ctx.resume()` pri kliknutí; `webkitAudioContext` fallback
+- **iOS/Safari:** AudioContext vyžaduje user gesture — `ctx.resume()` v `play()` (sync v kliku) + `pointerdown` listener; `hook()` async s retry; `NotAllowedError` → tap-retry; HLS plain fallback (native HLS funguje bez CORS)
+- **Proxy závislosť:** verejné CORS proxy (allorigins, codetabs, cors.workers.dev) sú nespoľahlivé — 429/401/timeout; `corsproxy.io` vyžaduje API kľúč (odstránený); `test.cors.workers.dev` má rate limit
+- **Radio Browser API:** reálne servery `de1`, `de2`, `all` (`.api.radio-browser.info`); `fi1`/`nl1` neexistujú (NXDOMAIN)
 - **WAV nahrávky:** mono 16-bit, ~5.5 MB/min (len fallback ak niet MediaRecorder)
 - **`createMediaElementSource`** — iba 1× na Audio element; `a` sa vytvára pri každom `play()`
 - **Verzie:** `APPVER` const + footer text musia sedieť (test to kontroluje); tagy `vX.Y.Z` za každú zmenu
@@ -218,3 +229,19 @@ Objektové URL nahrávok sa cache-ujú v `ru` (Map), invalidujú sa pri delete.
 - **Testy:** `tests/logic.test.js` — jsdom harness, `ev()` evaluje funkcie v contexte, `t(name,fn)`/`eq()`/`ok()`
 - **Verzionovanie:** každá zmena = bump `APPVER` + footer + tag + changelog
 - **Synchronizácia:** vždy oba HTML súbory + všetky kópie naraz
+
+---
+
+## 15. Verzie v1.8.x — zhrnutie zmien (od v1.7.1)
+
+| Verzia | Zmena |
+|---|---|
+| v1.8.0 | Úložisko: zlúčený zoznam nahrávky+súbory (tab „Externý disk / USB" odstránený); tlačidlá „Načítať súbory" (viacero súborov) + „Zložka" (`webkitdirectory`); formáty +aif/aiff/caf; disk súbory majú ✕ removal |
+| v1.8.1 | **iOS fixy:** `NotAllowedError` tap-retry (`pendRetry`), `ctx.resume()` pri každom tapse, `hook()` async + 400 ms retry, HLS plain fallback |
+| v1.8.2 | `?debug` Eruda konzola; overené cez Playwright WebKit |
+| v1.8.3 | `hook()` retry pri tapse (`pmode` globálna) |
+| v1.8.4 | `sendBug()` diagnostika (stanica, AudioContext, DSP, console log) + prompt popis; `_elog` buffer; limit 2500 |
+| v1.8.5 | `os` pole v hlásení (iOS/Android/Windows/macOS/Linux) |
+| v1.8.6 | Dlhý stisk na `#ftv` (verzia v pätičke) = rýchle hlásenie chyby |
+
+**Prebiehajúca práca:** diagnostika iPhone problémov (spúšťanie staníc, analyzér). Prvý testovací report prišiel z **Androidu** (funguje) — čaká sa report z iPhonu po reprodukovaní chyby. Pipeline hlásení je overená.
