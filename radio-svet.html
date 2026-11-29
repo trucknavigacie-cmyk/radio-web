@@ -281,7 +281,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.6.1 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.6.2 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -410,7 +410,7 @@ function play(s,mode='cors',url,px=0,orig){try{ctx=ctx||new(window.AudioContext|
 const BP={
  ctx:null,src:null,in:null,out:null,all:[],drive:1.6,byp:false,
  N(n){this.all.push(n);return n},
- init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;this.drive=1.6;
+ init(c,s){this.ctx=c;this.src=s;this.all=[];this.byp=false;this.drive=1.25;
   const g=this.N(c.createGain());g.gain.value=this.drive;this.in=g;s.connect(g);
   const agc=this.N(c.createDynamicsCompressor());agc.threshold.value=-26;agc.knee.value=15;agc.ratio.value=3.5;agc.attack.value=.4;agc.release.value=1.5;
   g.connect(agc);
@@ -419,18 +419,18 @@ const BP={
         mh1=F('highpass',200,.707),mh2=F('highpass',200,.707),ml1=F('lowpass',3000,.707),ml2=F('lowpass',3000,.707);
   lo1.connect(lo2);hi1.connect(hi2);mh1.connect(mh2);mh2.connect(ml1);ml1.connect(ml2);
   agc.connect(lo1);agc.connect(hi1);agc.connect(mh1);
-  const band=o=>{const d=C();d.threshold.value=-21;d.knee.value=6;d.ratio.value=4.2;d.attack.value=.008;d.release.value=.095;
-   const mg=this.N(c.createGain());mg.gain.value=1.32;o.connect(d);d.connect(mg);return mg};
-  const lim=C();lim.threshold.value=-1.5;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.05;
+  const band=o=>{const d=C();d.threshold.value=-19;d.knee.value=8;d.ratio.value=3;d.attack.value=.02;d.release.value=.18;
+   const mg=this.N(c.createGain());mg.gain.value=1.18;o.connect(d);d.connect(mg);return mg};
+  const lim=C();lim.threshold.value=-3;lim.knee.value=2;lim.ratio.value=16;lim.attack.value=.002;lim.release.value=.08;
   band(lo2).connect(lim);band(ml2).connect(lim);band(hi2).connect(lim);
   this.out=lim;return this},
  setDrive(v){this.drive=v;if(this.in&&this.ctx)this.in.gain.setTargetAtTime(v,this.ctx.currentTime,.05)},
- toggleBypass(){if(!this.ctx||!this.src)return;this.byp=!this.byp;try{this.src.disconnect()}catch{}if(this.byp)this.src.connect(this.out);else this.src.connect(this.in)},
+ toggleBypass(){if(!this.ctx||!this.src)return;this.byp=!this.byp;try{this.src.disconnect()}catch{}if(this.byp){this.src.connect(this.post||this.out);if(this.rec)this.src.connect(this.rec)}else this.src.connect(this.in)},
  resume(){try{this.ctx&&this.ctx.resume()}catch{}},
- disconnect(){this.all.forEach(n=>{try{n.disconnect()}catch{}});this.all=[];this.in=this.out=this.src=null}};
+ disconnect(){this.all.forEach(n=>{try{n.disconnect()}catch{}});this.all=[];this.in=this.out=this.src=this.post=this.rec=null}};
 /* verejné CORS proxy endpointy (fallback pre stanice bez ACAO hlavičky) */
 const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
-function hook(){let src=null;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();if(ctx.state!=='running'){canAn=false;return}src=ctx.createMediaElementSource(a);BP.init(ctx,src);an=ctx.createAnalyser();an.fftSize=4096;BP.out.connect(an);an.connect(ctx.destination);dst=ctx.createMediaStreamDestination();BP.out.connect(dst);canAn=true}catch{try{BP.disconnect()}catch{}try{src&&src.connect(ctx.destination)}catch{}canAn=false}}
+function hook(){let src=null;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();if(ctx.state!=='running'){canAn=false;return}src=ctx.createMediaElementSource(a);BP.init(ctx,src);an=ctx.createAnalyser();an.fftSize=4096;BP.post=an;BP.out.connect(an);an.connect(ctx.destination);dst=ctx.createMediaStreamDestination();BP.rec=dst;BP.out.connect(dst);canAn=true}catch{try{BP.disconnect()}catch{}try{src&&src.connect(ctx.destination)}catch{}canAn=false}}
 function toggle(){if(!st)return toast('Najprv vyber stanicu');if(st.local&&a){a.paused?a.play().catch(()=>{}):a.pause();return}if(playing||(a&&!a.paused)){kill();upd()}else play(st)}
 async function icy(url,my){ /* ICY metadáta: názov skladby, ak ich stanica posiela a povoľuje čítanie */
  while(my===token){try{const ac=new AbortController();const r=await tmo(fetch(url,{headers:{'Icy-MetaData':'1'},signal:ac.signal}),8000);const mi=+r.headers.get('icy-metaint');if(!mi){ac.abort();return}
@@ -727,7 +727,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.6.1',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.6.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
