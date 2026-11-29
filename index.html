@@ -284,7 +284,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.4 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.8.5 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.aif,.aiff,.caf,.webm,.mp4">
@@ -761,7 +761,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.8.4',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.8.5',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,2500)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
@@ -773,7 +773,9 @@ window.addEventListener('error',e=>{_e('err: '+(e.message||'?'));reportErr('Chyb
 window.addEventListener('unhandledrejection',e=>{_e('rej: '+String(e.reason&&(e.reason.message||e.reason)||'?'));reportErr('Rejected promise: '+String(e.reason&&(e.reason.message||e.reason)||'?').slice(0,200),String(e.reason&&e.reason.stack||'').slice(0,800))});
 $('bugrep').onclick=()=>{
  const note=(prompt('Popíšte chybu (voliteľné, napr. „stanica X nehrá" alebo „analyzér stojí"):', '')||'').slice(0,300);
- const d={v:APPVER,note:note||'-',view,found:found.length,online:navigator.onLine,
+ const ua=navigator.userAgent;
+ const os=/iPhone|iPad|iPod/.test(ua)?'iOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'?';
+ const d={v:APPVER,note:note||'-',os,view,found:found.length,online:navigator.onLine,
   st:st?{n:String(st.n).slice(0,60),u:String(st.url||'').slice(0,140),hls:!!st.hls,loc:!!st.local}:null,
   play:{on:!!playing,mode:pmode,an:!!an,canAn,ctx:ctx?ctx.state:'-',dsp:dspMode,muted,hls:!!hls},
   errs:_elog.slice(),lang:navigator.language,t:Date.now()};
