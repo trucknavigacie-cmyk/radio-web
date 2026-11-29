@@ -287,7 +287,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.6</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.7</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
   <div class="foot silk" style="margin-top:2px"><span>O autorovi: <a href="mailto:trucknavigacie@gmail.com" style="color:inherit">trucknavigacie@gmail.com</a> — sem môžete písať alebo nahlásiť skopírovanú chybu</span></div>
  </section>
 </div>
@@ -399,16 +399,18 @@ function play(s,mode='cors',url){try{ctx=ctx||new(window.AudioContext||window.we
  if(mode==='cors'&&!url){t0=Date.now();if(!s.local){recents=[s,...recents.filter(r=>r.id!==s.id)].slice(0,20);sv('rs-rec',recents);api('/json/url/'+s.id).catch(()=>{})}}
  kill();const my=token;st=s;url=url||s.url;a=new Audio();a.volume=vol/100;a.muted=muted;
  if(mode!=='plain')a.crossOrigin='anonymous';
- const h=isH(s,url),tm=setTimeout(fail,15000);
+ const h=isH(s,url),tm=setTimeout(fail,12000);
  function fail(){if(my!==token)return;clearTimeout(tm);
   if(mode==='cors'&&!h)play(s,'plain',url);
-  else if(/^http:/i.test(url)&&!url.startsWith('https',0)&&mode!=='https'){play(s,'cors',url.replace(/^http:/i,'https:'));}
-  else{kill();upd();toast(s.local?'Súbor sa nepodarilo prehrať (formát možno nepodporuje prehliadač).':'Stanicu sa nepodarilo prehrať. Môže byť offline, v nepodporovanom formáte, alebo ju blokuje prehliadač (HTTP stream na HTTPS stránke).')}}
+  else if(/^http:/i.test(url)&&mode!=='https'){play(s,'cors',url.replace(/^http:/i,'https:'));}
+  else{kill();upd();
+   if(s.local)toast('Súbor sa nedá prehrať — formát ho možno nepodporuje prehliadač.');
+   else toast(/^http:/i.test(s.url||url)?'Stanica beží len na HTTP — prehliadač ju na HTTPS stránke blokuje. Skús inú stanicu.':'Stanica je offline alebo nedostupná — skús inú stanicu.')}}
  a.onplaying=async()=>{if(my!==token)return;clearTimeout(tm);const first=!playing;playing=true;if(mode!=='plain'&&!an){try{ctx&&await ctx.resume()}catch{}hook()}upd();if(first&&!h&&!s.local)icy(url,my)};
  a.onwaiting=()=>{if(my===token)$('hs').textContent='Načítavam…'};
  a.onerror=fail;a.onended=()=>{if(my!==token)return;if(!s.local){playing=false;upd();return}const i=shown.findIndex(x=>x.id===s.id);if(i>=0&&i<shown.length-1)step(1);else{playing=false;upd()}};a.onpause=()=>{if(my===token&&a&&a.paused){playing=false;upd()}};
  if(h){if(a.canPlayType('application/vnd.apple.mpegurl'))a.src=url;else if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(a);hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)fail()})}else return fail()}else a.src=url;
- a.play().catch(()=>{});upd();refreshMarks()}
+ a.play().catch(e=>{if(e&&e.name==='AbortError')return;if(my===token)fail()});upd();refreshMarks()}
 function hook(){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();if(ctx.state!=='running'){canAn=false;return}const src=ctx.createMediaElementSource(a);an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);an.connect(ctx.destination);dst=ctx.createMediaStreamDestination();src.connect(dst);canAn=true}catch{canAn=false}}
 function toggle(){if(!st)return toast('Najprv vyber stanicu');if(st.local&&a){a.paused?a.play().catch(()=>{}):a.pause();return}if(playing||(a&&!a.paused)){kill();upd()}else play(st)}
 async function icy(url,my){ /* ICY metadáta: názov skladby, ak ich stanica posiela a povoľuje čítanie */
@@ -711,7 +713,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.2.6',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.2.7',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
