@@ -287,7 +287,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.2</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.2.3</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
   <div class="foot silk" style="margin-top:2px"><span>O autorovi: <a href="mailto:trucknavigacie@gmail.com" style="color:inherit">trucknavigacie@gmail.com</a> — sem môžete písať alebo nahlásiť skopírovanú chybu</span></div>
  </section>
 </div>
@@ -520,32 +520,46 @@ async function delRec(s){if(!s||!confirm('Zmazať nahrávku „'+s.n+'“?'))ret
  try{await DB.del(s.rid)}catch{return toast('Nahrávku sa nepodarilo zmazať.')}
  if(st&&st.id===s.id){kill();upd()}const u=ru.get(s.rid);if(u){URL.revokeObjectURL(u);ru.delete(s.rid)}setView(view)}
 
-/* ---------- nahrávanie (PCM → WAV 16-bit; štandardný formát, hrá absolútne všade) ---------- */
+/* ---------- nahrávanie: AAC/MP4 (prefer) → WebM/Opus → OGG → WAV PCM; stereo, komprimované ---------- */
+const REC_MIMES=['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/ogg;codecs=opus'];
 function wavBlob(samples,rate){const n=samples.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
  for(let i=0;i<n;i++)v.setInt16(44+i*2,samples[i],true);return new Blob([b],{type:'audio/wav'})}
 let recChunks=[],recLen=0,recName='',recStation='';
+function recNameFor(ext){return (st.n||'radio').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,50)+'_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+ext}
+async function recSave(blob,name,stn,t0r){const dur=Math.round((Date.now()-t0r)/1000);
+ try{await DB.put({id:'r'+t0r,name,station:stn,mime:blob.type,size:blob.size,dur,ts:t0r,blob});
+  toast('Nahrávka uložená do úložiska: '+name);if((view==='store'&&stTab==='recs')||view==='rec')setView(view)}
+ catch{const u=URL.createObjectURL(blob);saveFile(u,name);setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Úložisko prehliadača nie je dostupné, nahrávka sa stiahla ako súbor.')}}
 function startRec(){
  if(!playing||!st)return toast('Najprv spusti stanicu.');
  if(!canAn||!dst)return toast('Nahrávanie nie je možné: zdroj nepovoľuje prístup k zvuku (chýba CORS).');
+ const mt=window.MediaRecorder&&REC_MIMES.find(t=>MediaRecorder.isTypeSupported(t));
+ recT0=Date.now();recBytes=0;recStation=st.n;
+ if(mt){ /* komprimovaný stereo formát (AAC/MP4 uprednostnený) */
+  const ext=mt.includes('mp4')?'m4a':mt.includes('aac')?'aac':mt.includes('ogg')?'ogg':'webm';
+  const chunks=[],nm=recNameFor(ext);let r;
+  try{r=new MediaRecorder(dst.stream,{mimeType:mt,audioBitsPerSecond:160000})}catch{r=new MediaRecorder(dst.stream)}
+  r.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);recBytes+=e.data.size}};
+  const t0r=recT0;
+  r.onstop=async()=>{if(!chunks.length){updRec();return}const blob=new Blob(chunks,{type:r.mimeType||mt});await recSave(blob,nm,recStation,t0r)};
+  try{r.start(1000)}catch{return toast('Nahrávanie sa nepodarilo spustiť.')}
+  rec={mr:r};recName=nm;recFmt=(r.mimeType||mt).replace('audio/','').replace(';codecs=',' · ');updRec();return}
  if(!ctx.createScriptProcessor)return toast('Tento prehliadač nepodporuje nahrávanie.');
  const src=ctx.createMediaStreamSource(dst.stream),proc=ctx.createScriptProcessor(4096,2,2),gn=ctx.createGain();gn.gain.value=0;
  proc.onaudioprocess=e=>{const nb=e.inputBuffer,nc=nb.numberOfChannels,len=nb.length,q=new Int16Array(len);
   for(let i=0;i<len;i++){let s=0;for(let c=0;c<nc;c++)s+=nb.getChannelData(c)[i]/nc;s=Math.max(-1,Math.min(1,s));q[i]=s<0?s*0x8000:s*0x7FFF}
   recChunks.push(q);recLen+=len;recBytes+=len*2};
  try{src.connect(proc);proc.connect(gn);gn.connect(ctx.destination)}catch{return toast('Nahrávanie sa nepodarilo spustiť.')}
- rec={nodes:[src,proc,gn]};recChunks=[];recLen=0;recBytes=0;
- recName=(st.n||'radio').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,50)+'_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.wav';recStation=st.n;
- recT0=Date.now();recFmt='WAV · PCM 16-bit';updRec()}
-function stopRec(){if(!rec)return;const nd=rec.nodes;rec=null;
+ rec={nodes:[src,proc,gn]};recChunks=[];recLen=0;recName=recNameFor('wav');recFmt='WAV · PCM 16-bit';updRec()}
+function stopRec(){if(!rec)return;
+ if(rec.mr){const r=rec.mr;rec=null;updRec();try{if(r.state!=='inactive')r.stop()}catch{}return}
+ const nd=rec.nodes;rec=null;
  try{nd.forEach(n=>n.disconnect())}catch{}
  const buf=new Int16Array(recLen);let o=0;for(const c of recChunks){buf.set(c,o);o+=c.length}recChunks=[];
- const blob=wavBlob(buf,ctx?ctx.sampleRate:44100),name=recName||'radio.wav',stn=recStation||'',t0r=recT0||Date.now(),dur=Math.round((Date.now()-t0r)/1000);
- (async()=>{try{await DB.put({id:'r'+t0r,name,station:stn,mime:'audio/wav',size:blob.size,dur,ts:t0r,blob});
-   toast('Nahrávka uložená do úložiska: '+name);if((view==='store'&&stTab==='recs')||view==='rec')setView(view)}
-  catch{const u=URL.createObjectURL(blob);saveFile(u,name);setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Úložisko prehliadača nie je dostupné, nahrávka sa stiahla ako súbor.')}})();
- updRec()}
+ const blob=wavBlob(buf,ctx?ctx.sampleRate:44100),t0r=recT0||Date.now(),name=recName||'radio.wav';
+ recSave(blob,name,recStation,t0r);updRec()}
 function updRec(){const on=!!rec;$('rec').classList.toggle('on',on);$('recgo').textContent=on?'■ ZASTAVIŤ':'● NAHRÁVAŤ';clockUpd();if(view==='rec')recStatus()}
 /* počítadlo: LIVE = uplynulý čas · REC = dĺžka nahrávky · súbor = zostávajúci / celkový čas */
 function clockUpd(){const T=$('tm');if(!T)return;let md='STOP',t='0:00',s2='',pg=0,r=false;
@@ -696,7 +710,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.2.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.2.3',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
