@@ -104,7 +104,7 @@ const ok=(c,m)=>{if(!c)throw new Error(m||'assert failed')};
  t('import M3U parsuje + deduplikuje',async()=>{
   const m3u='#EXTM3U\n#EXTINF:-1 tvg-id="abc" tvg-logo="http://l/i.png" group-title="SK",Test [MP3]\nhttp://s.example.com/a\nhttp://s.example.com/a\n#EXTINF:-1,Druga\nhttp://s.example.com/b\n';
   const before=ev('favs.length');
-  const evImport=`(async()=>{const f={value:'',files:[{text:async()=>${JSON.stringify(m3u)}}]};await document.getElementById('m3u').onchange({target:f})})()`;
+  const evImport=`(async()=>{const f={value:'',files:[{name:'test.m3u',text:async()=>${JSON.stringify(m3u)}}]};await document.getElementById('m3u').onchange({target:f})})()`;
   await ev(evImport);await sleep(80);
   eq(ev('favs.length'),before+2,'dup sa nemal pridať');
   const s=JSON.parse(ev(`JSON.stringify(favs[favs.length-2])`));

@@ -263,8 +263,8 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    <div class="bar hide" id="bar-fav">
     <button class="tab on" id="tf1">Obľúbené stanice</button>
     <button class="tab" id="tf2">Naposledy hrané</button>
-    <button class="tab ghost" id="mfexp" title="Stiahnuť obľúbené ako M3U playlist">⬇ M3U</button>
-    <button class="tab ghost" id="mfimp" title="Načítať stanice z M3U playlistu">⬆ M3U</button>
+    <button class="tab ghost" id="mfexp" title="Stiahnuť obľúbené stanice ako M3U playlist">⬇ Stiahnuť obľúbené</button>
+    <button class="tab ghost" id="mfimp" title="Načítať obľúbené stanice zo súboru M3U">⬆ Načítať obľúbené</button>
    </div>
    <div class="bar hide" id="bar-store">
     <button class="tab on" id="ts1">Nahrávky z rádia</button>
@@ -278,11 +278,11 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.4.0 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.4.1 · © 2026</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
-<input type="file" id="m3u" hidden accept=".m3u,.m3u8,audio/x-mpegurl,audio/x-scpls">
+<input type="file" id="m3u" hidden accept=".m3u">
 <div class="mbar" id="mbar" aria-label="Mini prehrávač">
  <button class="mb-info" id="mbi" aria-label="Prejsť na displej"><span class="cover" id="mbc"></span><span class="mt"><b id="mbn">—</b><small id="mbs"></small></span></button>
  <button class="ib" id="mbprev" aria-label="Predchádzajúca"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
@@ -367,6 +367,7 @@ function exportM3U(){if(!favs.length)return toast('Zatiaľ nemáš obľúbené s
 $('mfexp').onclick=e=>{e.stopPropagation();exportM3U()};
 $('mfimp').onclick=e=>{e.stopPropagation();$('m3u').click()};
 $('m3u').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!/\.m3u$/i.test(f.name))return toast('Vyber súbor s príponou .m3u');
  try{const lines=(await f.text()).split(/\r?\n/);let name='',logo='',grp='',tid='',added=0,skip=0;
   for(const raw of lines){const l=raw.trim();if(!l)continue;
    if(l.startsWith('#EXTINF')){name=l.split(',').slice(1).join(',').trim();
@@ -698,7 +699,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.4.0',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.4.1',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
