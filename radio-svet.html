@@ -288,7 +288,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 2px 6px;font-size:10.5px;letter-s
    </div>
    <div class="pbody"><div class="stat" id="stat"></div><div id="res"></div><button class="btn g more hide" id="more">Načítať ďalšie</button></div>
   </div>
-  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.3.1</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
+  <div class="foot silk"><span>Radio &amp; media browser · storage &amp; recorder</span><span>JKL Audio System · v1.3.2</span><span><button id="bugrep" title="Poslať správu o chybe absolútne" style="text-decoration:underline;cursor:pointer">Nahlásiť chybu</button></span></div>
  </section>
 </div>
 <input type="file" id="fi" hidden multiple accept="audio/*,video/webm,video/mp4,.mp3,.aac,.m4a,.ogg,.oga,.opus,.flac,.wav,.webm">
@@ -319,7 +319,7 @@ document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.d
 /* ---------- Radio Browser API ---------- */
 let bases=null;
 async function getBases(){if(bases)return bases;let l=[];try{l=(await (await tmo(fetch('https://all.api.radio-browser.info/json/servers'))).json()).map(x=>'https://'+x.name).sort(()=>Math.random()-.5)}catch{}
- bases=[...new Set([...l,...['de1','de2','fi1','nl1'].map(x=>`https://${x}.api.radio-browser.info`)])].slice(0,4);return bases}
+ bases=[...new Set([...l,...['de1','de2','fi1','nl1'].map(x=>`https://${x}.api.radio-browser.info`)])].slice(0,6);return bases}
 async function api(p){for(const b of await getBases()){try{const r=await tmo(fetch(b+p));if(r.ok)return await r.json()}catch{}}throw new Error('api')}
 const norm=x=>({id:x.stationuuid,n:(x.name||'').trim()||'Bez názvu',url:x.url_resolved||x.url,fav:x.favicon,cc:x.countrycode,co:x.country,tags:x.tags,codec:x.codec,br:x.bitrate,hls:x.hls===1,lang:x.language,home:x.homepage});
 async function search(more){
@@ -463,10 +463,10 @@ function bandsDb(){an.getFloatTimeDomainData(TD);for(let i=0;i<N;i++){RE[i]=TD[i
  return out}
 const lvl=new Float32Array(15).fill(DBMIN),pk=new Float32Array(15).fill(DBMIN),hold=new Float32Array(15);let last=0;
 function loop(t){const c=$('cv'),dt=Math.min(100,t-last||16);last=t;
- const tg=(an&&canAn&&playing)?bandsDb():null;
+ const vis=!!(c&&c.offsetParent),tg=(vis&&an&&canAn&&playing)?bandsDb():null;
  for(let i=0;i<15;i++){const T=Math.max(DBMIN,Math.min(0,tg?tg[i]:DBMIN)),al=1-Math.exp(-dt/(T>lvl[i]?ATT:REL));lvl[i]+=(T-lvl[i])*al;
   if(lvl[i]>=pk[i]){pk[i]=lvl[i];hold[i]=HOLD}else if(hold[i]>0)hold[i]-=dt;else pk[i]=Math.max(lvl[i],pk[i]-FALL*dt/1000)}
- if(c&&c.offsetParent){const d=devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ if(vis){const d=devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const x=c.getContext('2d');x.clearRect(0,0,w,h);const L=(c.clientWidth<500?22:30)*d,B=((c.clientWidth-(c.clientWidth<500?22:30))/15<24?29:18)*d,T0=6*d,W=w-L,H=h-B-T0,slot=W/15,bw=slot*.7,sh=H/SEG;
   x.font=`${10*d}px system-ui,sans-serif`;x.textBaseline='middle';x.textAlign='right';
   for(let db=0;db>=DBMIN;db-=10){const y=T0+H*(-db/-DBMIN);x.fillStyle='#6bf5dc22';x.fillRect(L,y,W,1);x.fillStyle='#4fae9d';x.fillText(db,L-5*d,Math.min(Math.max(y,T0+5*d),T0+H))}
@@ -542,11 +542,11 @@ function startRec(){
  recT0=Date.now();recBytes=0;recStation=st.n;
  if(mt){ /* komprimovaný stereo formát (AAC/MP4 uprednostnený) */
   const ext=mt.includes('mp4')?'m4a':mt.includes('aac')?'aac':mt.includes('ogg')?'ogg':'webm';
-  const chunks=[],nm=recNameFor(ext);let r;
+  const chunks=[],nm=recNameFor(ext),stn=recStation;let r;
   try{r=new MediaRecorder(dst.stream,{mimeType:mt,audioBitsPerSecond:160000})}catch{r=new MediaRecorder(dst.stream)}
   r.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);recBytes+=e.data.size}};
   const t0r=recT0;
-  r.onstop=async()=>{if(!chunks.length){updRec();return}const blob=new Blob(chunks,{type:r.mimeType||mt});await recSave(blob,nm,recStation,t0r)};
+  r.onstop=async()=>{if(!chunks.length){updRec();return}const blob=new Blob(chunks,{type:r.mimeType||mt});await recSave(blob,nm,stn,t0r)};
   try{r.start(1000)}catch{return toast('Nahrávanie sa nepodarilo spustiť.')}
   rec={mr:r};recName=nm;recFmt=(r.mimeType||mt).replace('audio/','').replace(';codecs=',' · ');updRec();return}
  if(!ctx.createScriptProcessor)return toast('Tento prehliadač nepodporuje nahrávanie.');
@@ -556,7 +556,7 @@ function startRec(){
   recChunks.push(q);recLen+=len;recBytes+=len*2};
  try{src.connect(proc);proc.connect(gn);gn.connect(ctx.destination)}catch{return toast('Nahrávanie sa nepodarilo spustiť.')}
  rec={nodes:[src,proc,gn]};recChunks=[];recLen=0;recName=recNameFor('wav');recFmt='WAV · PCM 16-bit';updRec()}
-function stopRec(){if(!rec)return;
+function stopRec(){if(!rec)return;recFmt='';
  if(rec.mr){const r=rec.mr;rec=null;updRec();try{if(r.state!=='inactive')r.stop()}catch{}return}
  const nd=rec.nodes;rec=null;
  try{nd.forEach(n=>n.disconnect())}catch{}
@@ -683,7 +683,7 @@ async function launch(t){t.busy=true;t.msg='';
   startRec();
   if(rec){t.state='rec';tsave();wlUpd()}else{t.state='err';t.msg='nahrávanie sa nepodarilo spustiť';kill();upd();tsave()}
  }finally{t.busy=false;if(view==='rec')tmrStatus()}}
-function finishTimer(t){if(rec)stopRec();kill();upd();t.state='done';t.msg='uložené v úložisku';toast('Časovač: nahrávka dokončená – '+t.st.n)}
+function finishTimer(t){if(rec)stopRec();kill();upd();t.state='done';t.msg='uložené v úložisku a stiahnuté';toast('Časovač: nahrávka dokončená – '+t.st.n)}
 let tickW=null;
 function startTicker(){const fb=()=>setInterval(tick,1000);
  try{tickW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'],{type:'text/javascript'})));tickW.onmessage=tick;tickW.onerror=()=>{tickW=null;fb()}}catch{fb()}}
@@ -716,7 +716,7 @@ function mbUpd(){const b=$('mbar'),s=st;if(!b)return;b.classList.toggle('on',!!s
 $('mbpp').onclick=toggle;$('mbprev').onclick=()=>step(-1);$('mbnext').onclick=()=>step(1);
 $('mbi').onclick=()=>document.querySelector('.rack').scrollIntoView({behavior:'smooth',block:'start'});
 /* ---------- hlásenie chýb (ntfy.sh feed) ---------- */
-const APPVER='1.3.1',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
+const APPVER='1.3.2',ERRTOPIC='radio-web-chyby-7f3a9k2x';let _lastErr='',_errT=0,_errN=0;
 function reportErr(what,extra){try{
  const now=Date.now();if(_lastErr===what&&now-_errT<60000)return;_lastErr=what;_errT=now;if(++_errN>20)return;
  const body=`[radio-web ${APPVER}] ${what}\n${String(extra||'').slice(0,900)}\nURL: ${location.href}\nUA: ${navigator.userAgent}\nScreen: ${screen.width}x${screen.height} @${devicePixelRatio}x lang:${navigator.language}\nČas: ${new Date().toISOString()}`;
