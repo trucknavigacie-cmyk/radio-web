@@ -89,6 +89,13 @@ const ok=(c,m)=>{if(!c)throw new Error(m||'assert failed')};
   const u=requests.find(r=>r.includes('stations/search'));
   ok(u&&u.includes('name=atlantida')&&!u.includes('countrycode'),'zlé parametre: '+u);
   w.document.getElementById('cc').value=''});
+ t('search tag ide lowercase (API case-sensitive)',async()=>{
+  w.document.getElementById('tag').value='Dance';requests.length=0;
+  await ev('search()');await sleep(50);
+  const u=requests.find(r=>r.includes('stations/search'));
+  ok(u&&u.includes('tag=dance'),'tag má byť lowercase: '+u);
+  ok(!u.includes('tag=Dance'),'tagDance prešiel do API: '+u);
+  w.document.getElementById('tag').value=''});
 
  t('exportM3U generuje EXTINF',()=>{
   ev(`favs=[{id:'s1',n:'Radio, Test',url:'http://x/live',fav:'',co:'Slovakia',codec:'MP3',br:128}]`);
